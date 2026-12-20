@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everdell-Wertung</title>
+<meta name="claude:search" content="Wertungsblock für das Brettspiel Everdell mit 1 bis 6 Spielern: Kartenwerte, Punkteplättchen, Wohlstandskarten, Reise, Ereignisse und optional Pearlbrook. Mit Gleichstandsregel, Verlauf, Statistik pro Spieler und Sicherung.">
+<meta name="theme-color" content="#4a2c17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --paper:#f4f2ee;--sheet:#fff;--ink:#22190f;--muted:#6a5f53;--line:#e0d8cc;--rule:#eee8df;
+  --head:#4a2c17;--head-fg:#f6f0e6;--acc:#2f6b3a;--acc-soft:#e3efe3;--pos:#2f6b3a;--neg:#b3362b;--gold:#a87a0c;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;--r:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#15120f;--sheet:#1f1a15;--ink:#efe7dc;--muted:#a99c8c;--line:#352d25;--rule:#29231d;--head:#2a190c;--head-fg:#efe7dc;--acc:#7cc489;--acc-soft:#1d3122;--pos:#7cc489;--neg:#ff7d70;--gold:#f0c34a;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#15120f;--sheet:#1f1a15;--ink:#efe7dc;--muted:#a99c8c;--line:#352d25;--rule:#29231d;--head:#2a190c;--head-fg:#efe7dc;--acc:#7cc489;--acc-soft:#1d3122;--pos:#7cc489;--neg:#ff7d70;--gold:#f0c34a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header.top{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));background:var(--head);color:var(--head-fg);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.top-row{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.home{color:var(--head-fg);text-decoration:none;font-size:1.4rem;line-height:1;padding:4px 8px 4px 0}
+h1{font-family:var(--f-display);font-weight:800;font-size:1.3rem;margin:0}
+main{max-width:760px;margin:0 auto;padding-top:16px;display:flex;flex-direction:column;gap:18px}
+h2{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:14px}.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.sub{font-size:.82rem;color:var(--muted)}.help{font-size:.88rem;color:var(--muted);margin:0}
+.btn{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:9px 16px;font-weight:700;min-height:40px;display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.btn.danger{color:var(--neg);border-color:var(--neg)}
+.btn.small{padding:5px 12px;font-size:.88rem;min-height:34px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--sheet);border-radius:999px;padding:7px 14px;font-weight:700;display:inline-flex;gap:7px;align-items:center}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.chip .ord{font-family:var(--f-display);font-size:.8rem;opacity:.85}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+input[type=text],input[type=number],input[type=date],textarea{border:1.5px solid var(--line);background:var(--sheet);border-radius:8px;padding:9px 10px;min-width:0;font-size:16px}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,monospace;font-size:.8rem}
+.num{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.banner{background:var(--acc-soft);border:1px solid var(--acc);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.warn{color:var(--neg);font-weight:700;font-size:.9rem}
+.scroll{overflow-x:auto}
+/* Wertungsblock */
+table.pad-t{border-collapse:collapse;width:100%;font-size:.92rem}
+.pad-t th{font-size:.78rem;color:var(--muted);padding:8px 6px;border-bottom:2px solid var(--ink);text-align:center;max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad-t th:first-child{text-align:left}
+.pad-t td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:center}
+.pad-t td:first-child{text-align:left;padding-left:8px;font-weight:700;min-width:7.5em}
+.pad-t td:first-child small{display:block;font-weight:400;font-size:.75rem;color:var(--muted)}
+.pad-t input{width:100%;max-width:4.6rem;text-align:center;font-family:var(--f-display);font-weight:800;font-size:1.15rem;padding:6px 2px}
+.pad-t tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-family:var(--f-display);font-weight:800;font-size:1.35rem}
+.pad-t tr.cat td:first-child{border-left:5px solid var(--c,transparent)}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--rule)}
+.board li:last-child{border-bottom:0}
+.rank{font-family:var(--f-display);font-weight:800;color:var(--muted)}
+.lead .rank{color:var(--gold)}
+.pn{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.total{font-family:var(--f-display);font-weight:800;font-size:1.5rem;font-variant-numeric:tabular-nums;text-align:right}
+.stackbar{grid-column:2/4;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--rule)}
+.stackbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:12px;height:8px;border-radius:2px;display:inline-block}
+.known{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.known-l{font-size:.82rem;color:var(--muted);width:100%}.known .chip{padding:5px 12px;font-size:.9rem;border-style:dashed}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--rule);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kv div{background:var(--sheet);padding:10px 12px}
+.kv b{display:block;font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+table.t{width:100%;border-collapse:collapse;font-size:.92rem}
+table.t th{text-align:right;font-size:.75rem;color:var(--muted);padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{white-space:nowrap;padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+.tie{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 5.5rem;gap:8px 10px;align-items:center}
+.tie b{overflow-wrap:anywhere}.tie input{width:100%;text-align:center;font-weight:700}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bars div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:.88rem}
+.bars span.b{height:12px;border-radius:3px;display:block}
+.bars b{text-align:right;font-family:var(--f-display)}
+.glist{display:flex;flex-direction:column;gap:10px}
+.gcard{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.gcard:focus-visible{outline:3px solid var(--acc)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sheet);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs .in{display:flex;width:100%;max-width:760px}
+nav.tabs button{flex:1;min-width:0;border:0;background:none;padding:10px 2px 12px;font-size:.75rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:1.15rem;line-height:1}
+nav.tabs button[aria-current=true]{color:var(--acc)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:999px;z-index:40;font-weight:700;font-size:.9rem;max-width:90vw}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-row">
+  <a class="home" href="index.html" aria-label="Zur Spieleübersicht">‹</a>
+  <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="11.5" y="13" width="3" height="11" rx="1" fill="#a8743e"/><circle cx="13" cy="9" r="7" fill="#2f6b3a"/><circle cx="7.5" cy="12" r="4.5" fill="#c8761e"/><circle cx="18.5" cy="12" r="4.5" fill="#b3362b"/></svg>
+  <h1>Everdell</h1>
+</div></header>
+<main id="main"></main>
+<nav class="tabs" aria-label="Bereiche"><div class="in">
+  <button data-tab="wertung"><span class="ic">✎</span>Wertung</button>
+  <button data-tab="verlauf"><span class="ic">▤</span>Verlauf</button>
+  <button data-tab="statistik"><span class="ic">◉</span>Statistik</button>
+  <button data-tab="teilen"><span class="ic">⇄</span>Teilen</button>
+</div></nav>
+<div id="toast" class="toast" hidden></div>
+<script src="backup.js"></script>
+<script>
+{
+"use strict";
+const KEY='everdell.v1';
+const COLORS=['#2c6fd6','#d23a47','#1f9a5c','#d07a1e','#8a4fc2','#119aa8','#a5861a','#cc4f93'];
+// Wertungskategorien. mult: Eingabe ist eine Anzahl, die mit mult malgenommen wird
+const CATS=[
+  {k:'cards',  l:'Karten',            h:'Grundwert aller Karten in der Stadt', c:'#8a5a2b'},
+  {k:'tokens', l:'Punkteplättchen',   h:'Plättchen auf Karten und im Vorrat', c:'#d4a017'},
+  {k:'prosp',  l:'Wohlstandskarten',  h:'Bonus der lila Karten',             c:'#7d4fa8'},
+  {k:'journey',l:'Reise',             h:'Arbeiter auf der Reise',             c:'#3f7fb5'},
+  {k:'events', l:'Ereignisse',        h:'Grund- und Sonderereignisse',        c:'#b3362b'},
+  {k:'pearls', l:'Perlen',            h:'Anzahl, je 2 Punkte',  mult:2, exp:'pearlbrook', c:'#5fb7c7'},
+  {k:'wonders',l:'Wunder',            h:'Pearlbrook',                         exp:'pearlbrook', c:'#2b8a8a'},
+  {k:'adorn',  l:'Schmuckstücke',     h:'Pearlbrook',                         exp:'pearlbrook', c:'#6fa36f'},
+  {k:'other',  l:'Weitere Punkte',    h:'andere Erweiterungen, Sonstiges',    exp:'other', c:'#8c8c8c'},
+];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=d=>{const [y,m,dd]=String(d).split('-');return `${dd}.${m}.${y}`};
+const f1=n=>n.toFixed(1).replace('.',',');
+
+/* ---------- Daten ---------- */
+const blank=()=>({v:1,players:[],games:[],deleted:[],rules:{pearlbrook:false,other:false}});
+function seed(){
+  const P=[['e1','Oma Gerda'],['e2','Bernd'],['e3','Lena'],['e4','Jonas']].map(([id,name])=>({id,name}));
+  const S=(a,b,c,d,e)=>({cards:a,tokens:b,prosp:c,journey:d,events:e});
+  return {v:1,example:true,players:P,rules:{pearlbrook:false,other:false},deleted:[],games:[
+    {id:'exe1',date:'2026-12-06',players:['e1','e2','e3'],upd:1,scores:{e1:S(38,9,17,4,6),e2:S(42,6,12,0,9),e3:S(35,12,9,5,3)},tie:{}},
+    {id:'exe2',date:'2026-12-13',players:['e1','e2','e3','e4'],upd:2,scores:{e1:S(40,5,21,3,6),e2:S(36,11,14,6,6),e3:S(44,7,11,0,9),e4:S(33,14,18,2,3)},tie:{}},
+    {id:'exe3',date:'2026-12-19',players:['e2','e3','e4'],upd:3,scores:{e2:S(45,8,16,5,6),e3:S(39,10,20,0,6),e4:S(41,6,13,4,9)},tie:{}}]};
+}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&Array.isArray(d.players)&&Array.isArray(d.games)){d.rules={pearlbrook:false,other:false,...(d.rules||{})};d.deleted=d.deleted||[];return d}}}catch(e){}return seed()}
+let db=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+const pById=id=>db.players.find(p=>p.id===id);
+const pName=id=>pById(id)?.name??'?';
+const pColor=id=>COLORS[Math.max(0,db.players.findIndex(p=>p.id===id))%COLORS.length];
+const activeCats=()=>CATS.filter(c=>!c.exp||db.rules[c.exp]);
+// Kategorien, die in einem Spiel vorkommen (auch wenn die Erweiterung inzwischen aus ist)
+const gameCats=g=>CATS.filter(c=>!c.exp||db.rules[c.exp]||g.players.some(id=>+g.scores[id]?.[c.k]));
+
+/* ---------- Wertung ---------- */
+const catPts=(c,v)=>(+v||0)*(c.mult||1);
+const total=(s)=>CATS.reduce((t,c)=>t+catPts(c,s?.[c.k]),0);
+// Rangfolge: Punkte, bei Gleichstand mehr Ereignisse, dann mehr übrige Rohstoffe
+function ranking(g){
+  const T=Object.fromEntries(g.players.map(id=>[id,total(g.scores[id])]));
+  const tb=id=>[T[id],+g.tie?.[id]?.ev||0,+g.tie?.[id]?.res||0];
+  const order=[...g.players].sort((a,b)=>{const x=tb(a),y=tb(b);return y[0]-x[0]||y[1]-x[1]||y[2]-x[2]});
+  const top=tb(order[0]);
+  const winners=order.filter(id=>tb(id).every((v,i)=>v===top[i]));
+  const tied=g.players.length>1&&order.filter(id=>T[id]===T[order[0]]).length>1;
+  return {T,order,winners,tied};
+}
+const sortedGames=()=>[...db.games].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.upd||0)-(b.upd||0));
+
+/* ---------- Zustand ---------- */
+const state={tab:'wertung',form:null,view:null,player:null,imp:null,confirm:null};
+try{const t=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}');if(t.tab)state.tab=t.tab}catch(e){}
+function newForm(g){
+  if(g)return JSON.parse(JSON.stringify({...g,tie:g.tie||{}}));
+  const last=sortedGames().pop();
+  return {id:null,date:today(),players:last?[...last.players]:[],scores:{},tie:{}};
+}
+function render(){
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab));
+  let out=db.example?`<div class="banner"><span><b>Beispieldaten.</b> So sehen drei Partien aus. Zum Start mit eurer Familie einfach leeren.</span><div><button class="btn small" data-act="clearExample">Leeren &amp; loslegen</button></div></div>`:'';
+  out+=({wertung:vWertung,verlauf:vVerlauf,statistik:vStatistik,teilen:vTeilen})[state.tab]();
+  document.getElementById('main').innerHTML=out;
+  try{localStorage.setItem(KEY+'.ui',JSON.stringify({tab:state.tab}))}catch(e){}
+  if(state.tab==='wertung')updateTotals();
+  if(state.tab==='teilen')fillExport();
+}
+function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
+
+/* ---------- Wertungsblock ---------- */
+function vWertung(){
+  if(state.view){const g=db.games.find(x=>x.id===state.view);if(g)return vResult(g);state.view=null}
+  if(!state.form)state.form=newForm();
+  const f=state.form,cats=f.id?gameCats(f):activeCats();
+  const chips=db.players.map(p=>{const i=f.players.indexOf(p.id);return `<button class="chip${i>=0?' on':''}" data-act="tp" data-id="${p.id}" aria-pressed="${i>=0}">${i>=0?`<span class="ord">${i+1}.</span>`:`<span class="dot" style="background:${pColor(p.id)}"></span>`}${h(p.name)}</button>`}).join('');
+  const head=`<tr><th>Wertung</th>${f.players.map(id=>`<th title="${h(pName(id))}"><span class="dot" style="background:${pColor(id)}"></span> ${h(pName(id))}</th>`).join('')}</tr>`;
+  const rows=cats.map(c=>`<tr class="cat" style="--c:${c.c}"><td>${c.l}<small>${c.h}</small></td>${f.players.map(id=>`<td><input type="number" inputmode="numeric" id="v-${id}-${c.k}" data-id="${id}" data-k="${c.k}" value="${h(f.scores[id]?.[c.k]??'')}" placeholder="0" aria-label="${c.l} ${h(pName(id))}"></td>`).join('')}</tr>`).join('');
+  const foot=`<tr><td>Summe</td>${f.players.map(id=>`<td id="t-${id}">0</td>`).join('')}</tr>`;
+  return `<section class="sheet pad stack"><div class="row between"><h2>${f.id?'Partie bearbeiten':'Neue Partie'}</h2><input type="date" id="f-date" value="${h(f.date)}" aria-label="Datum"></div>
+    <span class="label">Wer spielt mit? (${f.players.length}/6)</span><div class="chips">${chips||'<span class="help">Noch keine Spieler angelegt.</span>'}</div>
+    <div class="row"><input type="text" id="newPlayer" placeholder="Neuer Spieler" style="flex:1" aria-label="Neuer Spieler"><button class="btn small" data-act="addPlayer">Anlegen</button></div>${window.Backup.knownChips('everdell',db.players)}</section>
+    ${f.players.length?`<section class="sheet scroll"><table class="pad-t"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></section>
+    <div id="tieBox"></div>
+    <section class="row">${f.id?(state.confirm==='del'?`<span class="warn">Partie löschen?</span><button class="btn danger" data-act="delGame">Ja</button><button class="btn" data-act="noConfirm">Nein</button>`:'<button class="btn danger" data-act="askDel">Löschen</button>'):''}<span style="flex:1"></span>${f.id?'<button class="btn" data-act="cancelForm">Abbrechen</button>':''}<button class="btn primary" data-act="saveGame" id="saveGame">Partie speichern</button></section>`:'<p class="help">Spieler antippen, dann erscheint der Wertungsblock.</p>'}
+    <details class="sheet pad"><summary class="label" style="cursor:pointer">Erweiterungen</summary><div class="stack" style="margin-top:10px">
+      <label class="row"><input type="checkbox" id="r-pearlbrook" ${db.rules.pearlbrook?'checked':''}> Pearlbrook: Perlen (je 2 Punkte), Wunder, Schmuckstücke</label>
+      <label class="row"><input type="checkbox" id="r-other" ${db.rules.other?'checked':''}> Zeile „Weitere Punkte“ für andere Erweiterungen</label></div></details>`;
+}
+function updateTotals(){
+  const f=state.form;if(!f||!f.players.length)return;
+  const g={...f,tie:f.tie||{}};const r=ranking(g);
+  for(const id of f.players){const el=document.getElementById('t-'+id);if(el){el.textContent=r.T[id];el.style.color=r.winners.includes(id)&&f.players.length>1&&r.T[id]>0?'var(--acc)':''}}
+  const box=document.getElementById('tieBox');if(!box)return;
+  const tiedIds=f.players.filter(id=>r.T[id]===r.T[r.order[0]]);
+  if(r.tied&&r.T[r.order[0]]>0){
+    if(!box.dataset.ids||box.dataset.ids!==tiedIds.join()){box.dataset.ids=tiedIds.join();
+      box.innerHTML=`<section class="sheet pad stack"><span class="label">Gleichstand bei ${r.T[r.order[0]]} Punkten</span><p class="help">Es gewinnt, wer mehr Ereignisse hat, danach wer mehr Rohstoffe übrig hat.</p>
+      <div class="tie"><span></span><span class="label">Ereignisse</span><span class="label">Rohstoffe übrig</span>${tiedIds.map(id=>`<b>${h(pName(id))}</b><input type="number" inputmode="numeric" min="0" id="tie-ev-${id}" data-tie="ev" data-id="${id}" value="${h(f.tie[id]?.ev??'')}" aria-label="Ereignisse ${h(pName(id))}"><input type="number" inputmode="numeric" min="0" id="tie-res-${id}" data-tie="res" data-id="${id}" value="${h(f.tie[id]?.res??'')}" aria-label="Rohstoffe ${h(pName(id))}">`).join('')}</div></section>`}
+  }else{box.innerHTML='';box.dataset.ids=''}
+  const sb=document.getElementById('saveGame');if(sb)sb.disabled=!f.players.length||f.players.every(id=>!total(f.scores[id]));
+}
+
+/* ---------- Ergebnis einer Partie ---------- */
+function stackBar(s){const t=Math.max(1,CATS.reduce((a,c)=>a+Math.max(0,catPts(c,s?.[c.k])),0));return `<span class="stackbar">${CATS.map(c=>{const v=Math.max(0,catPts(c,s?.[c.k]));return v?`<i style="width:${100*v/t}%;background:${c.c}" title="${c.l} ${v}"></i>`:''}).join('')}</span>`}
+function vResult(g){
+  const r=ranking(g),cats=gameCats(g);
+  const board=r.order.map((id,i)=>`<li class="${r.winners.includes(id)?'lead':''}"><span class="rank">${r.winners.includes(id)?'1':i+1}</span><span class="pn">${r.winners.includes(id)&&g.players.length>1?'🏆 ':''}${h(pName(id))}</span><span class="total">${r.T[id]}</span>${stackBar(g.scores[id])}</li>`).join('');
+  const rows=cats.map(c=>`<tr><td>${c.l}</td>${r.order.map(id=>`<td>${catPts(c,g.scores[id]?.[c.k])}</td>`).join('')}</tr>`).join('');
+  return `<section class="stack"><div class="row between"><h2>${g.players.length>1?h(r.winners.map(pName).join(' & '))+(r.winners.length>1?' gewinnen':' gewinnt'):'Solo-Partie'}</h2><span class="sub">${fmtD(g.date)}</span></div>
+    <div class="sheet"><ol class="board">${board}</ol></div>
+    <div class="legend">${cats.map(c=>`<span><i style="background:${c.c}"></i>${c.l}</span>`).join('')}</div>
+    ${r.tied?`<p class="help">Gleichstand nach Punkten, entschieden über Ereignisse und übrige Rohstoffe.</p>`:''}
+    <div class="sheet scroll"><table class="t"><thead><tr><th>Wertung</th>${r.order.map(id=>`<th>${h(pName(id))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row"><button class="btn primary" data-act="newGame">Neue Partie</button><button class="btn" data-act="edit" data-id="${g.id}">Bearbeiten</button></div></section>`;
+}
+
+/* ---------- Verlauf ---------- */
+function vVerlauf(){
+  const gs=sortedGames().reverse();if(!gs.length)return `<section class="sheet empty">Noch keine Partien.</section>`;
+  return `<section class="stack"><h2>Alle Partien</h2><div class="glist">${gs.map(g=>{const r=ranking(g);return `<button class="gcard" data-act="open" data-id="${g.id}"><span class="sub">${fmtD(g.date)} · ${g.players.length} ${g.players.length===1?'Spieler':'Spieler'}</span><span>${r.order.map(id=>`${r.winners.includes(id)&&g.players.length>1?'🏆 ':''}<b>${h(pName(id))}</b> <span class="num">${r.T[id]}</span>`).join(' · ')}</span></button>`}).join('')}</div></section>`;
+}
+
+/* ---------- Statistik ---------- */
+function stats(){
+  const m={};const S=id=>m[id]??={id,n:0,multi:0,wins:0,sum:0,best:null,cat:{}};
+  for(const g of db.games){const r=ranking(g);for(const id of g.players){const o=S(id),t=r.T[id];o.n++;o.sum+=t;if(o.best==null||t>o.best)o.best=t;
+    if(g.players.length>1){o.multi++;if(r.winners.includes(id))o.wins++}
+    for(const c of CATS)o.cat[c.k]=(o.cat[c.k]||0)+catPts(c,g.scores[id]?.[c.k])}}
+  return Object.values(m).sort((a,b)=>b.wins-a.wins||b.sum/b.n-a.sum/a.n);
+}
+function vStatistik(){
+  const st=stats();if(!st.length)return `<section class="sheet empty">Nach der ersten Partie erscheint hier die Statistik.</section>`;
+  const best=db.games.reduce((b,g)=>{const r=ranking(g);for(const id of g.players)if(!b||r.T[id]>b.t)b={t:r.T[id],id,g};return b},null);
+  if(!state.player||!st.some(o=>o.id===state.player))state.player=st[0].id;
+  const o=st.find(x=>x.id===state.player);
+  const used=CATS.filter(c=>st.some(x=>x.cat[c.k]));
+  const avgAll=k=>{const n=st.reduce((a,x)=>a+x.n,0);return n?st.reduce((a,x)=>a+(x.cat[k]||0),0)/n:0};
+  const maxBar=Math.max(1,...used.map(c=>Math.max(o.cat[c.k]/o.n,avgAll(c.k))));
+  return `<section class="stack"><div class="row between"><h2>Rangliste</h2><span class="sub">${db.games.length} ${db.games.length===1?'Partie':'Partien'}</span></div>
+    <div class="sheet scroll"><table class="t"><thead><tr><th>Spieler</th><th>Siege</th><th>Partien</th><th>Quote</th><th>Ø Punkte</th><th>Bestwert</th></tr></thead><tbody>
+    ${st.map(x=>`<tr><td><span class="dot" style="background:${pColor(x.id)}"></span> ${h(pName(x.id))}</td><td>${x.wins}</td><td>${x.n}</td><td>${x.multi?Math.round(100*x.wins/x.multi)+' %':'–'}</td><td>${f1(x.sum/x.n)}</td><td>${x.best}</td></tr>`).join('')}</tbody></table></div>
+    ${best?`<p class="help">Rekord: <b>${best.t} Punkte</b> von ${h(pName(best.id))} am ${fmtD(best.g.date)}.</p>`:''}</section>
+    <section class="stack"><h2>Spieler</h2><div class="chips">${st.map(x=>`<button class="chip${x.id===o.id?' on':''}" data-act="pick" data-id="${x.id}">${h(pName(x.id))}</button>`).join('')}</div>
+    <div class="kv"><div><span class="label">Siege</span><b>${o.wins}</b><span class="sub">von ${o.multi} ${o.multi===1?'Partie':'Partien'}</span></div><div><span class="label">Ø Punkte</span><b>${f1(o.sum/o.n)}</b><span class="sub">${o.n} ${o.n===1?'Partie':'Partien'}</span></div><div><span class="label">Bestwert</span><b>${o.best}</b></div><div><span class="label">Stärkste Quelle</span><b style="font-size:1.05rem">${(()=>{const c=used.slice().sort((a,b)=>(o.cat[b.k]/o.n-avgAll(b.k))-(o.cat[a.k]/o.n-avgAll(a.k)))[0];return c?c.l:'–'})()}</b><span class="sub">am meisten über dem Schnitt</span></div></div>
+    <div class="sheet pad stack"><span class="label">Woher die Punkte kommen (Ø je Partie)</span><div class="bars">
+    ${used.map(c=>{const v=o.cat[c.k]/o.n,a=avgAll(c.k);return `<div><span>${c.l}</span><span><span class="b" style="width:${100*v/maxBar}%;background:${c.c}"></span><span class="b" style="width:${100*a/maxBar}%;background:var(--line);height:4px;margin-top:3px"></span></span><b>${f1(v)}</b></div>`}).join('')}</div>
+    <p class="help">Farbiger Balken: ${h(pName(o.id))}. Grauer Strich: Schnitt aller Spieler.</p></div></section>
+    <section class="sheet pad stack"><span class="label">Spieler verwalten</span><div class="row"><input type="text" id="rename" value="${h(pName(o.id))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div></section>`;
+}
+
+/* ---------- Teilen & Sichern ---------- */
+function summaryText(){const st=stats();let t=`🌳 Everdell-Stand (${db.games.length} Partien)\n`;st.forEach((o,i)=>t+=`${i+1}. ${pName(o.id)}: ${o.wins} Siege, Ø ${f1(o.sum/o.n)} Punkte, Bestwert ${o.best}\n`);return t}
+function vTeilen(){
+  const imp=state.imp;let box='';
+  if(imp&&imp.data)box=`<div class="sheet pad stack" style="border-color:var(--acc)"><b>Gefunden: ${imp.data.games.length} Partien, ${imp.data.players.length} Spieler</b><span class="help">Zusammenführen ergänzt fehlende Partien und Spieler. Ersetzen überschreibt alle Everdell-Daten auf diesem Handy.</span>
+    <div class="row"><button class="btn primary" data-act="doImport" data-mode="merge">Zusammenführen</button><button class="btn danger" data-act="doImport" data-mode="replace">Alles ersetzen</button><button class="btn" data-act="cancelImport">Abbrechen</button></div></div>`;
+  else if(imp&&imp.err)box=`<p class="warn">${h(imp.err)}</p>`;
+  return `<section class="stack"><h2>Stand verschicken und sichern</h2><p class="help">Die Nachricht enthält den Stand zum Lesen und einen Import-Code. „Als Datei speichern“ sichert nur Everdell; alle Spiele zusammen sichert die Startseite.</p>
+    <div class="sheet pad stack"><textarea id="exportText" readonly aria-label="Nachricht zum Verschicken">Wird erstellt …</textarea>
+    <div class="row"><button class="btn primary" data-act="copy">Nachricht kopieren</button><button class="btn" data-act="saveFile">Als Datei speichern</button><a class="btn" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">In WhatsApp öffnen</a></div><span class="sub" id="waHint"></span></div></section>
+    <section class="stack"><h2>Stand übernehmen</h2><div class="sheet pad stack"><textarea id="importText" placeholder="Nachricht mit „EVERDELL1:…“ oder „SPIELE1:…“ hier einfügen" aria-label="Import-Code einfügen"></textarea>
+    <div class="row"><button class="btn primary" data-act="readImport">Prüfen</button><label class="btn" for="importFile">Datei wählen</label><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>${box}</div></section>
+    <section class="sheet pad stack"><span class="label">Daten auf diesem Handy</span>${state.confirm==='wipe'?`<div class="row"><span class="warn">Alle Everdell-Partien und Spieler löschen?</span><button class="btn danger small" data-act="wipe">Ja, löschen</button><button class="btn small" data-act="noConfirm">Abbrechen</button></div>`:`<div><button class="btn danger small" data-act="askWipe">Alle Everdell-Daten löschen</button></div>`}</section>`;
+}
+async function fillExport(){const ta=document.getElementById('exportText');if(!ta)return;const code=await window.Backup.pack('EVERDELL',window.Backup.gameFile('everdell',db));const msg=summaryText()+'\nImport-Code für die Spieleabend-App:\n'+code;ta.value=msg;
+  const url='https://wa.me/?text='+encodeURIComponent(msg);const wa=document.getElementById('waLink'),hint=document.getElementById('waHint');
+  if(url.length<7000){wa.href=url;hint.textContent=code.length+' Zeichen Code'}else{wa.href='https://wa.me/?text='+encodeURIComponent(summaryText());hint.textContent='Code zu lang für den direkten Link: bitte kopieren und in WhatsApp einfügen.'}}
+async function decode(text){const r=await window.Backup.parse(text);if(!r.data.everdell)throw new Error('Diese Sicherung enthält keine Everdell-Daten.');return r.data.everdell}
+
+/* ---------- Ereignisse ---------- */
+function toast(t){if(!t)return;const T=document.getElementById('toast');T.textContent=t;T.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>T.hidden=true,2400)}
+function addPlayer(name){name=name.trim();if(!name)return null;if(db.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast(name+' gibt es schon');return null}const p={id:uid(),name};db.players.push(p);save();return p}
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){state.tab=t.dataset.tab;state.confirm=null;if(t.dataset.tab==='wertung')state.view=null;render();window.scrollTo(0,0);return}
+  const a=t.dataset.act,f=state.form;
+  switch(a){
+    case 'tp':{const i=f.players.indexOf(t.dataset.id);if(i>=0)f.players.splice(i,1);else if(f.players.length<6)f.players.push(t.dataset.id);else{toast('Höchstens 6 Spieler');break}keepScroll(render);break}
+    case 'addKnown':{const p=addPlayer(t.dataset.name);if(p){if(f&&f.players.length<6)f.players.push(p.id);keepScroll(render)}break}
+    case 'addPlayer':{const p=addPlayer(document.getElementById('newPlayer').value);if(p){if(f&&f.players.length<6)f.players.push(p.id);keepScroll(render)}break}
+    case 'saveGame':{const g={id:f.id||uid(),date:f.date||today(),players:[...f.players],scores:{},tie:{},upd:Date.now()};
+      for(const id of g.players){g.scores[id]={};for(const c of CATS){const v=f.scores[id]?.[c.k];if(v!==''&&v!=null&&!isNaN(+v))g.scores[id][c.k]=Math.round(+v)}if(f.tie[id])g.tie[id]=f.tie[id]}
+      const i=db.games.findIndex(x=>x.id===g.id);if(i>=0)db.games[i]=g;else db.games.push(g);save();state.form=null;state.view=g.id;state.confirm=null;render();window.scrollTo(0,0);toast('Partie gespeichert');break}
+    case 'open':state.view=t.dataset.id;state.tab='wertung';render();window.scrollTo(0,0);break;
+    case 'edit':{const g=db.games.find(x=>x.id===t.dataset.id);state.form=newForm(g);state.view=null;state.confirm=null;render();window.scrollTo(0,0);break}
+    case 'newGame':state.form=newForm();state.view=null;render();window.scrollTo(0,0);break;
+    case 'cancelForm':state.view=f.id;state.form=null;state.confirm=null;render();break;
+    case 'askDel':state.confirm='del';keepScroll(render);break;
+    case 'delGame':db.games=db.games.filter(x=>x.id!==f.id);db.deleted.push(f.id);save();state.form=null;state.confirm=null;state.tab='verlauf';render();toast('Partie gelöscht');break;
+    case 'noConfirm':state.confirm=null;keepScroll(render);break;
+    case 'pick':state.player=t.dataset.id;keepScroll(render);break;
+    case 'rename':{const v=document.getElementById('rename').value.trim();if(v){pById(state.player).name=v;save();keepScroll(render);toast('Umbenannt')}break}
+    case 'clearExample':db=blank();save();state.form=newForm();state.view=null;state.tab='wertung';render();toast('Leer. Jetzt Spieler anlegen.');break;
+    case 'copy':{toast(await window.Backup.copyText(document.getElementById('exportText').value,document.getElementById('exportText')));break}
+    case 'saveFile':{const r=await window.Backup.saveFile('everdell-sicherung-'+today()+'.json',window.Backup.gameFile('everdell',db));toast(r.msg);break}
+    case 'readImport':{const v=document.getElementById('importText').value;try{state.imp={data:await decode(v)}}catch(e){state.imp={err:e.message}}render();document.getElementById('importText').value=v;break}
+    case 'doImport':{const r=t.dataset.mode==='merge'?window.Backup.merge('everdell',db,state.imp.data):window.Backup.replace('everdell',state.imp.data);
+      db={...blank(),...r.data,rules:{...db.rules,...(db.example?r.data.rules:{})}};save();state.imp=null;state.form=null;render();toast(r.msg);break}
+    case 'cancelImport':state.imp=null;render();break;
+    case 'askWipe':state.confirm='wipe';keepScroll(render);break;
+    case 'wipe':db=blank();save();state.confirm=null;state.form=null;render();toast('Alles gelöscht');break;
+  }
+});
+document.addEventListener('input',e=>{const f=state.form;if(!f)return;const el=e.target;
+  if(el.dataset.k){(f.scores[el.dataset.id]??={})[el.dataset.k]=el.value;updateTotals()}
+  if(el.dataset.tie){(f.tie[el.dataset.id]??={})[el.dataset.tie]=el.value;updateTotals()}});
+document.addEventListener('change',async e=>{const id=e.target.id;
+  if(id==='f-date'&&state.form)state.form.date=e.target.value;
+  if(id==='r-pearlbrook'||id==='r-other'){db.rules[id.slice(2)]=e.target.checked;save();keepScroll(render)}
+  if(id==='importFile'&&e.target.files[0]){const txt=await e.target.files[0].text();try{state.imp={data:await decode(txt)}}catch(err){state.imp={err:err.message}}render()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='newPlayer')document.querySelector('[data-act=addPlayer]').click();
+  if(e.key==='Enter'&&e.target.dataset.k){// weiter zum nächsten Feld derselben Spalte
+    const ins=[...document.querySelectorAll(`.pad-t input[data-id="${CSS.escape(e.target.dataset.id)}"]`)];const i=ins.indexOf(e.target);if(i<ins.length-1)ins[i+1].focus();else e.target.blur()}});
+render();
+if(!window.Backup.inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+Spieleabend – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
+
+Installieren
+1. Alle Dateien dieses Ordners zusammen auf den Webserver (HTTPS) legen.
+   Am besten an dieselbe Adresse wie die bisherige Doppelkopf-App: dann bleiben
+   die Doppelkopf-Daten und Sicherung
+- Jedes Spiel speichert getrennt auf dem Handy (Doppelkopf, DOG, Skyjo, Everdell, Dominion).
+- Sicherung eines Spiels: im Spiel unter "Teilen" bzw. "Sichern"
+  als Datei speichern oder als Text kopieren.
+- Sicherung aller Spiele: auf der Startseite unten, ebenfalls als Datei oder Text.
+- Einspielen geht überall mit Datei oder Text, wahlweise
+  "Zusammenführen" (ergänzt, nichts geht verloren) oder "Ersetzen" (neues Handy).
+- Jede Stelle liest jede Sicherung und nimmt sich ihren Teil.
+- Alte Sicherungen (DOKO1-Codes, DOG-JSON) funktionieren weiter.

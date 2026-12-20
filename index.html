@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spieleabend</title>
+<meta name="claude:search" content="Startseite einer Spiele-App für Familienabende mit fünf Zählern: Doppelkopf-Block, DOG-Ergebnisliste, Skyjo-Zähler, Everdell- und Dominion-Wertung. Jede Kachel zeigt den aktuellen Stand und öffnet das jeweilige Spiel. Installierbar als App auf dem Android-Handy.">
+<meta name="theme-color" content="#1d2a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f3f3ef;--ink:#1b2130;--muted:#5b6374;--head:#1d2a5c;--head-fg:#f4f5f0;
+  --doko:#1d2a5c;--dog:#183b35;--sky:#0f4c6e;--ever:#4a2c17;--dom:#4b1626;--tile-fg:#f6f7f4;--card:#fff;--line:#dcdfd4;--neg:#c02a35;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141a;--ink:#e7e9ef;--muted:#9aa1b1;--head:#0d1020;--doko:#26366f;--dog:#1f4a43;--sky:#145a80;--ever:#5a3820;--dom:#5c1d2f;--card:#1a1e26;--line:#2b313d;--neg:#ff707a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141a;--ink:#e7e9ef;--muted:#9aa1b1;--head:#0d1020;--doko:#26366f;--dog:#1f4a43;--sky:#145a80;--ever:#5a3820;--dom:#5c1d2f;--card:#1a1e26;--line:#2b313d;--neg:#ff707a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));background:var(--head);color:var(--head-fg);padding-block:28px 22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header div{max-width:760px;margin:0 auto}
+h1{font-family:var(--f-display);font-weight:800;font-size:2.2rem;line-height:1.05;margin:0}
+header p{margin:6px 0 0;opacity:.8}
+main{max-width:760px;margin:18px auto 0;display:grid;gap:14px}
+a.tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;text-decoration:none;color:var(--tile-fg);border-radius:16px;padding:18px;min-height:120px;transition:transform .12s}
+a.tile:active{transform:scale(.985)}
+a.tile:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.doko{background:var(--doko)}.ever{background:var(--ever)}.dom{background:var(--dom)}.dog{background:var(--dog)}.sky{background:var(--sky)}
+.art{width:64px;height:84px;position:relative;flex:none}
+svg.art{width:76px;height:76px;overflow:visible}
+.art i{position:absolute;width:46px;height:64px;border-radius:7px;background:#f6f7f4;box-shadow:0 2px 6px #0004;display:grid;place-items:center;font-style:normal;font-size:1.5rem;font-weight:800;font-family:var(--f-display)}
+.art i:nth-child(1){left:0;top:12px;transform:rotate(-12deg);color:#1b2130}
+.art i:nth-child(2){left:16px;top:6px;transform:rotate(8deg);color:#c8303c}
+h2{font-family:var(--f-display);font-weight:800;font-size:1.5rem;margin:0;line-height:1.1}
+.info{font-size:.92rem;opacity:.85;margin-top:4px}
+.go{font-size:1.8rem;opacity:.7}
+.note{font-size:.88rem;color:var(--muted);max-width:65ch;margin:0}
+.bk{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.bh{font-size:1.25rem}
+.bk h3{font-family:var(--f-display);font-size:1rem;margin:8px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:700 .95rem var(--f-body);min-height:44px;cursor:pointer;display:inline-flex;align-items:center}
+.b.primary{background:var(--doko);border-color:var(--doko);color:#fff}
+.b.danger{color:var(--neg);border-color:var(--neg)}
+.b:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.status{font-size:.92rem}
+.status .warn,.warnt{color:var(--neg);font-weight:700}
+.prev{border:2px solid var(--ink);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.prev table{border-collapse:collapse;font-size:.92rem;width:100%}
+.prev td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.prev td+td{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:100px;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px;font:.8rem ui-monospace,monospace}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:.9rem;max-width:90vw;z-index:9}
+</style>
+</head>
+<body>
+<header><div><h1>Spieleabend</h1><p>Zähler und Statistik für die Familienrunde</p></div></header>
+<main>
+  <a class="tile doko" href="doko.html"><span class="art" aria-hidden="true"><i>♣</i><i>♥</i></span><span><h2>Doppelkopf</h2><span class="info" id="i-doko">Spielblock, Leistung und Elo</span></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="tile dog" href="dog.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><rect x="2" y="2" width="80" height="80" rx="12" fill="#d9a865"/><rect x="2" y="2" width="80" height="80" rx="12" fill="none" stroke="#8f5e2a" stroke-width="2"/><circle cx="42" cy="42" r="30" fill="none" stroke="#b9854a" stroke-width="9"/><circle cx="72.0" cy="42.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="71.0" cy="49.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="68.0" cy="57.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="63.2" cy="63.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="57.0" cy="68.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="49.8" cy="71.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="72.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="34.2" cy="71.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="27.0" cy="68.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="20.8" cy="63.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="16.0" cy="57.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="13.0" cy="49.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="12.0" cy="42.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="13.0" cy="34.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="16.0" cy="27.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="20.8" cy="20.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="27.0" cy="16.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="34.2" cy="13.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="12.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="49.8" cy="13.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="57.0" cy="16.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="63.2" cy="20.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="68.0" cy="27.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="71.0" cy="34.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="12.0" r="5.2" fill="#e5b52b" stroke="#0003"/><circle cx="40.4" cy="10.4" r="1.6" fill="#fff8"/><circle cx="42.0" cy="30.0" r="4" fill="#e5b52b" stroke="#0003"/><circle cx="42.0" cy="23.0" r="4" fill="#e5b52b" stroke="#0003"/><circle cx="72.0" cy="42.0" r="5.2" fill="#3c8dde" stroke="#0003"/><circle cx="70.4" cy="40.4" r="1.6" fill="#fff8"/><circle cx="54.0" cy="42.0" r="4" fill="#3c8dde" stroke="#0003"/><circle cx="61.0" cy="42.0" r="4" fill="#3c8dde" stroke="#0003"/><circle cx="42.0" cy="72.0" r="5.2" fill="#d9443a" stroke="#0003"/><circle cx="40.4" cy="70.4" r="1.6" fill="#fff8"/><circle cx="42.0" cy="54.0" r="4" fill="#d9443a" stroke="#0003"/><circle cx="42.0" cy="61.0" r="4" fill="#d9443a" stroke="#0003"/><circle cx="12.0" cy="42.0" r="5.2" fill="#2f9a5b" stroke="#0003"/><circle cx="10.4" cy="40.4" r="1.6" fill="#fff8"/><circle cx="30.0" cy="42.0" r="4" fill="#2f9a5b" stroke="#0003"/><circle cx="23.0" cy="42.0" r="4" fill="#2f9a5b" stroke="#0003"/><circle cx="42" cy="42" r="5" fill="#8f5e2a" opacity=".6"/></svg><span><h2>DOG</h2><span class="info" id="i-dog">Partien, Teams und ewige Statistik</span></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="tile sky" href="skyjo.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-32 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#2b3990" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">-2</text></g><g transform="rotate(-16 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#4fb3d9" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#13324a">0</text></g><g transform="rotate(0 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#3fa34d" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">4</text></g><g transform="rotate(16 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#f2c230" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#3a2a00">7</text></g><g transform="rotate(32 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#d9443a" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">12</text></g></svg><span><h2>Skyjo</h2><span class="info" id="i-sky">2 bis 6 Spieler, Runden bis 100</span></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="tile ever" href="everdell.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><path d="M37 82 L39 52 Q31 46 22 48 Q32 41 39.5 45 L40 36 L44 36 L44.5 45 Q52 41 62 48 Q53 46 45 52 L47 82 Z" fill="#a8743e"/><circle cx="42" cy="26" r="18" fill="#2f6b3a"/><circle cx="24" cy="36" r="12" fill="#c8761e"/><circle cx="60" cy="36" r="12" fill="#b3362b"/><circle cx="42" cy="13" r="10" fill="#4e8a3e"/><circle cx="31" cy="22" r="3" fill="#e8c35a"/><circle cx="55" cy="24" r="2.5" fill="#e8c35a"/><circle cx="45" cy="37" r="2.5" fill="#e8c35a"/></svg><span><h2>Everdell</h2><span class="info" id="i-ever">Wertungsblock mit Statistik</span></span><span class="go" aria-hidden="true">›</span></a>
+  <a class="tile dom" href="dominion.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-14 30 60)"><rect x="12" y="18" width="34" height="50" rx="4" fill="#f3ead6" stroke="#c8951e" stroke-width="2"/><rect x="16" y="22" width="26" height="22" rx="2" fill="#5f9a4a"/></g><g transform="rotate(10 54 60)"><rect x="36" y="16" width="34" height="50" rx="4" fill="#f3ead6" stroke="#c8951e" stroke-width="2"/><rect x="40" y="20" width="26" height="22" rx="2" fill="#3f7fb5"/><circle cx="53" cy="55" r="6" fill="#c8951e"/></g><path d="M20 14 L23 3 L30 9 L37 1 L44 9 L51 3 L54 14 Z" fill="#e0b13a" stroke="#a0741a" stroke-width="1"/></svg><span><h2>Dominion</h2><span class="info" id="i-dom">Siegpunkte zählen mit Statistik</span></span><span class="go" aria-hidden="true">›</span></a>
+  <section class="bk" id="backup">
+    <h2 class="bh">Sicherung aller Spiele</h2>
+    <p class="note">Doppelkopf, DOG, Skyjo, Everdell und Dominion zusammen: alle Spiele, Spieler und Regeln. Die Statistiken rechnet die App daraus neu aus. Jedes Spiel hat zusätzlich eine eigene Sicherung.</p>
+    <div class="status" id="bkStatus"></div>
+    <div class="btns"><button class="b primary" id="bkShare">Als Datei speichern</button><button class="b" id="bkCopy">Als Text kopieren</button></div>
+    <p class="note" id="bkHint">Die Datei geht auf dem Handy über das Teilen-Menü, z. B. nach Google Drive, „Dateien“, OpenCloud oder per WhatsApp an dich selbst. Den Text kannst du direkt in WhatsApp einfügen.</p>
+    <h3>Sicherung einspielen</h3>
+    <p class="note">Nimmt Dateien und Texte aller Spiele an, auch die Sicherung eines einzelnen Spiels.</p>
+    <div class="btns"><label class="b" for="bkFile">Datei wählen</label><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></div>
+    <details id="bkDet"><summary>oder Text einfügen</summary><textarea id="bkText" placeholder="Text mit SPIELE1:, DOKO1:, DOG1:, SKYJO1:, EVERDELL1: oder DOMINION1: hier einfügen" aria-label="Sicherungstext"></textarea><div class="btns"><button class="b" id="bkRead">Prüfen</button></div></details>
+    <div id="bkPreview"></div>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="backup.js"></script>
+<script>
+{
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const set=(id,t)=>{if(t)document.getElementById(id).textContent=t};
+const n=(x,one,many)=>x+' '+(x===1?one:many);
+function refresh(){
+set('i-doko','Spielblock, Leistung und Elo');set('i-dog','Partien, Teams und ewige Statistik');set('i-sky','2 bis 6 Spieler, Runden bis 100');set('i-ever','Wertungsblock mit Statistik');set('i-dom','Siegpunkte zählen mit Statistik');
+const d=get('doko.block.v1');
+if(d&&Array.isArray(d.games)&&d.games.length&&!d.example){const last=d.games.map(g=>g.date).sort().pop().split('-').reverse().join('.');set('i-doko',n(d.games.length,'Spiel','Spiele')+' · zuletzt '+last)}
+const g=get('dog-ergebnisliste-v1');
+if(g&&Array.isArray(g.matches)&&g.matches.length){const w={};for(const m of g.matches)for(const id of (m.sa===8?m.a:m.b))w[id]=(w[id]||0)+1;const top=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];const nm=g.players.find(p=>p.id===top[0])?.name||'';set('i-dog',n(g.matches.length,'Partie','Partien')+(nm?' · vorn: '+nm:''))}
+const s=get('skyjo.v1');
+if(s&&Array.isArray(s.games)&&s.games.length&&!s.example){const run=s.games.some(x=>{const t={};for(const r of x.rounds)for(const id of x.players)t[id]=(t[id]||0)+(+r.scores[id]||0);return !x.players.some(id=>(t[id]||0)>=(x.target||100))});set('i-sky',n(s.games.length,'Spiel','Spiele')+(run?' · eins läuft gerade':''))}
+const e=get('everdell.v1');
+if(e&&Array.isArray(e.games)&&e.games.length&&!e.example){const last=e.games.map(g=>g.date).sort().pop().split('-').reverse().join('.');set('i-ever',n(e.games.length,'Partie','Partien')+' · zuletzt '+last)}
+const o=get('dominion.v1');
+if(o&&Array.isArray(o.games)&&o.games.length&&!o.example){const last=o.games.map(g=>g.date).sort().pop().split('-').reverse().join('.');set('i-dom',n(o.games.length,'Partie','Partien')+' · zuletzt '+last)}
+}
+refresh();
+const inFrame=(()=>{try{return self!==top}catch(e){return true}})();
+/* ---------- Gemeinsame Sicherung (Logik in backup.js) ---------- */
+const B=window.Backup,$=i=>document.getElementById(i);
+const LAST='spieleabend.lastBackup',UNDO='spieleabend.undo';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fmt=iso=>iso?new Date(iso).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'unbekannt';
+function toast(t){if(!t)return;const T=$('toast');T.textContent=t;T.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>T.hidden=true,3000)}
+const fingerprint=()=>B.IDS.map(id=>{const d=B.read(id);return d&&!d.example?JSON.stringify(d).length:0}).join(',');
+function status(){
+  const parts=B.IDS.map(id=>{const d=B.read(id);return esc(B.GAMES[id].name)+' '+(d&&!d.example?esc(B.count(id,d)):'keine Daten')});
+  const any=B.IDS.some(id=>{const d=B.read(id);return d&&!d.example});
+  let last=null,u=null;try{last=JSON.parse(ls.get(LAST)||'null');u=JSON.parse(ls.get(UNDO)||'null')}catch(e){}
+  let t=`<b>Auf diesem Handy:</b> ${parts.join(' · ')}<br>`;
+  if(!any)t+='Noch nichts zu sichern.';
+  else if(!last)t+='<span class="warn">Noch keine Sicherung erstellt.</span>';
+  else{const days=Math.floor((Date.now()-new Date(last.at))/864e5);t+=`Letzte Sicherung: ${esc(fmt(last.at))}`+(last.fp!==fingerprint()?' · <span class="warn">seitdem geändert</span>':days>=14?` · <span class="warn">${days} Tage her</span>`:' · aktuell')}
+  if(u)t+=`<br><button class="b" id="bkUndo" style="margin-top:8px">Stand vor dem Einspielen (${esc(fmt(u.at))}) zurückholen</button>`;
+  $('bkStatus').innerHTML=t;
+}
+function mark(){ls.set(LAST,JSON.stringify({at:new Date().toISOString(),fp:fingerprint()}));status()}
+let pending=null;
+function preview(b){
+  pending=b;
+  const rows=B.IDS.map(id=>{const cur=B.read(id);return `<tr><td>${esc(B.GAMES[id].name)}</td><td>${b.data[id]?esc(B.count(id,b.data[id])):'–'}</td><td>${cur&&!cur.example?esc(B.count(id,cur)):'–'}</td></tr>`}).join('');
+  $('bkPreview').innerHTML=`<div class="prev"><b>Sicherung${b.created?' vom '+esc(fmt(b.created)):''}</b>
+    <table><tr><td></td><td><b>Sicherung</b></td><td><b>dieses Handy</b></td></tr>${rows}</table>
+    <p class="note"><b>Zusammenführen</b> ergänzt fehlende Spiele und Spieler und übernimmt neuere Änderungen; hier gespeicherte Spiele bleiben. <b>Ersetzen</b> überschreibt jedes Spiel, das in der Sicherung steht, komplett (für ein neues Handy). Spiele mit „–“ bleiben in beiden Fällen unverändert. Der bisherige Stand wird vorher zurückgelegt.</p>
+    <div class="btns"><button class="b primary" id="bkMerge">Zusammenführen</button><button class="b danger" id="bkReplace">Ersetzen</button><button class="b" id="bkCancel">Abbrechen</button></div></div>`;
+  $('bkPreview').scrollIntoView({block:'nearest'});
+}
+function apply(mode){
+  const snap={at:new Date().toISOString(),data:{}};for(const id of B.IDS)snap.data[id]=B.read(id);ls.set(UNDO,JSON.stringify(snap));
+  const msgs=[];let ok=true;
+  for(const id of B.IDS){const inc=pending.data[id];if(!inc)continue;const r=mode==='merge'?B.merge(id,B.read(id),inc):B.replace(id,inc);ok=B.write(id,r.data)&&ok;msgs.push(r.msg)}
+  pending=null;$('bkPreview').innerHTML=ok?`<p class="note">${msgs.map(esc).join('<br>')}</p>`:'<p class="warnt">Speichern fehlgeschlagen. Ist der Speicher voll?</p>';
+  $('bkText').value='';status();refresh();toast(ok?'Sicherung eingespielt':'');
+}
+document.addEventListener('click',async e=>{
+  const id=e.target.closest('button')?.id;if(!id)return;
+  if(id==='bkShare'){const f=B.allFile();if(!Object.keys(f.data).length){toast('Noch keine Spiele zum Sichern');return}const r=await B.saveFile('spieleabend-sicherung-'+B.stamp()+'.json',f);if(r.ok)mark();toast(r.msg)}
+  if(id==='bkCopy'){const f=B.allFile();if(!Object.keys(f.data).length){toast('Noch keine Spiele zum Sichern');return}
+    const t='Spieleabend-Sicherung vom '+fmt(f.created)+'\n'+await B.pack('SPIELE',f);$('bkDet').open=true;toast(await B.copyText(t,$('bkText')));mark()}
+  if(id==='bkRead'){try{preview(await B.parse($('bkText').value))}catch(err){$('bkPreview').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
+  if(id==='bkMerge'&&pending)apply('merge');
+  if(id==='bkReplace'&&pending)apply('replace');
+  if(id==='bkCancel'){pending=null;$('bkPreview').innerHTML=''}
+  if(id==='bkUndo'){let u=null;try{u=JSON.parse(ls.get(UNDO)||'null')}catch(err){}if(!u)return;for(const g of B.IDS)B.write(g,u.data[g]);ls.del(UNDO);status();refresh();toast('Vorheriger Stand zurückgeholt')}
+});
+$('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{preview(await B.parse(await f.text()))}catch(err){$('bkPreview').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}e.target.value=''});
+if(B.inFrame)$('bkHint').textContent='In dieser Vorschau geht nur „Als Text kopieren“. In der installierten App öffnet „Als Datei speichern“ das Teilen-Menü (Drive, Dateien, OpenCloud, WhatsApp).';
+status();
+if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

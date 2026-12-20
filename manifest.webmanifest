@@ -1,0 +1,46 @@
+{
+ "name": "Spieleabend",
+ "short_name": "Spieleabend",
+ "lang": "de",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1d2a5c",
+ "theme_color": "#1d2a5c",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Doppelkopf",
+   "url": "doko.html"
+  },
+  {
+   "name": "DOG",
+   "url": "dog.html"
+  },
+  {
+   "name": "Skyjo",
+   "url": "skyjo.html"
+  },
+  {
+   "name": "Everdell",
+   "url": "everdell.html"
+  },
+  {
+   "name": "Dominion",
+   "url": "dominion.html"
+  }
+ ]
+}

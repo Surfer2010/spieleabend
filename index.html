@@ -53,6 +53,17 @@ h2{font-family:var(--f-display);font-weight:800;font-size:1.5rem;margin:0;line-h
 .prev td{padding:4px 6px;border-bottom:1px solid var(--line)}
 .prev td+td{text-align:right;font-variant-numeric:tabular-nums}
 textarea{width:100%;min-height:100px;margin-top:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px;font:.8rem ui-monospace,monospace}
+.cform{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cform label{font-weight:700;font-size:.9rem;margin-top:6px}.cform .opt{font-weight:400;color:var(--muted)}
+.cform input[type=url],.cform input[type=text],.cform input[type=password]{border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;font:16px var(--f-body);width:100%}
+.cform .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}.cform .chk input{margin-top:4px;flex:none}
+.howto{margin-top:12px}.howto ol{padding-left:20px;margin:6px 0}.howto li{margin-bottom:4px}
+code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
+.flist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.flist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.92rem}
+.flist button:last-child{border-bottom:0}.flist button:focus-visible{outline:3px solid var(--ink)}
+.flist small{color:var(--muted)}
+.ver{max-width:760px;margin:6px auto 0;font-size:.82rem;color:var(--muted)}.ver details{margin-top:4px}.ver ul{margin:4px 0;padding-left:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:.9rem;max-width:90vw;z-index:9}
 </style>
 </head>
@@ -75,7 +86,33 @@ textarea{width:100%;min-height:100px;margin-top:8px;border:1.5px solid var(--lin
     <div class="btns"><label class="b" for="bkFile">Datei wählen</label><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></div>
     <details id="bkDet"><summary>oder Text einfügen</summary><textarea id="bkText" placeholder="Text mit SPIELE1:, DOKO1:, DOG1:, SKYJO1:, EVERDELL1: oder DOMINION1: hier einfügen" aria-label="Sicherungstext"></textarea><div class="btns"><button class="b" id="bkRead">Prüfen</button></div></details>
     <div id="bkPreview"></div>
+    <h3>Cloud-Sicherung (OpenCloud)</h3>
+    <div id="clStatus" class="status"></div>
+    <div class="btns" id="clBtns"></div>
+    <div id="clList"></div>
+    <details id="clSetup"><summary>Einrichten</summary>
+      <form id="clForm" class="cform">
+        <label for="clUrl">Freigabe-Link des Ordners oder WebDAV-Adresse</label>
+        <input id="clUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://cloud.example.de/s/AbC123xyz">
+        <label for="clUser">Benutzer <span class="opt">(nur bei WebDAV-Adresse)</span></label>
+        <input id="clUser" type="text" autocomplete="off" placeholder="leer lassen beim Freigabe-Link">
+        <label for="clPass">Passwort <span class="opt">(Link-Passwort oder App-Passwort)</span></label>
+        <input id="clPass" type="password" autocomplete="new-password">
+        <label for="clDevice">Name dieses Handys</label>
+        <input id="clDevice" type="text" autocomplete="off" placeholder="z. B. papa" maxlength="30">
+        <label class="chk"><input id="clAuto" type="checkbox"> Automatisch hochladen, wenn sich seit der letzten Cloud-Sicherung etwas geändert hat (beim Öffnen der Startseite)</label>
+        <div class="btns"><button class="b primary" type="submit">Speichern</button><button class="b" type="button" id="clTest">Verbindung testen</button><button class="b danger" type="button" id="clRemove">Einstellungen löschen</button></div>
+        <p class="note" id="clMsg"></p>
+      </form>
+      <div class="note howto"><b>So richtest du es in OpenCloud ein</b>
+        <ol><li>In OpenCloud einen Ordner anlegen, z. B. „Spieleabend“.</li>
+        <li>Den Ordner teilen › öffentlichen Link erstellen › Berechtigung <b>Bearbeiten</b> (Hochladen und Ändern). Ein Passwort ist empfehlenswert.</li>
+        <li>Den Link und das Passwort hier eintragen und jedem Handy einen eigenen Namen geben. Jedes Handy legt seine eigene Datei <code>spieleabend-name.json</code> an; so überschreibt niemand die Sicherung eines anderen.</li>
+        <li>Auf dem Server muss die App-Adresse <code id="clOrigin"></code> als erlaubter Ursprung für Web-Anfragen eingetragen sein (CORS). Ohne diese Freigabe blockiert der Browser die Verbindung.</li></ol>
+        Statt eines Links geht auch jede andere WebDAV-Ordner-Adresse mit Benutzer und App-Passwort. Link und Passwort bleiben nur auf diesem Handy gespeichert und stehen in keiner Sicherungsdatei.</div>
+    </details>
   </section>
+  <footer class="ver" id="ver"></footer>
 </main>
 <div id="toast" class="toast" hidden></div>
 <script src="backup.js"></script>
@@ -133,7 +170,7 @@ function apply(mode){
   const snap={at:new Date().toISOString(),data:{}};for(const id of B.IDS)snap.data[id]=B.read(id);ls.set(UNDO,JSON.stringify(snap));
   const msgs=[];let ok=true;
   for(const id of B.IDS){const inc=pending.data[id];if(!inc)continue;const r=mode==='merge'?B.merge(id,B.read(id),inc):B.replace(id,inc);ok=B.write(id,r.data)&&ok;msgs.push(r.msg)}
-  pending=null;$('bkPreview').innerHTML=ok?`<p class="note">${msgs.map(esc).join('<br>')}</p>`:'<p class="warnt">Speichern fehlgeschlagen. Ist der Speicher voll?</p>';
+  pending=null;cloudStatus();$('bkPreview').innerHTML=ok?`<p class="note">${msgs.map(esc).join('<br>')}</p>`:'<p class="warnt">Speichern fehlgeschlagen. Ist der Speicher voll?</p>';
   $('bkText').value='';status();refresh();toast(ok?'Sicherung eingespielt':'');
 }
 document.addEventListener('click',async e=>{
@@ -148,6 +185,36 @@ document.addEventListener('click',async e=>{
   if(id==='bkUndo'){let u=null;try{u=JSON.parse(ls.get(UNDO)||'null')}catch(err){}if(!u)return;for(const g of B.IDS)B.write(g,u.data[g]);ls.del(UNDO);status();refresh();toast('Vorheriger Stand zurückgeholt')}
 });
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{preview(await B.parse(await f.text()))}catch(err){$('bkPreview').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}e.target.value=''});
+/* ---------- Cloud ---------- */
+const CLAST='spieleabend.cloudLast';
+function cloudStatus(){
+  const c=B.cloud.get();let last=null;try{last=JSON.parse(ls.get(CLAST)||'null')}catch(e){}
+  $('clOrigin').textContent=location.origin.startsWith('http')?location.origin:'https://surfer2010.github.io';
+  if(!c){$('clStatus').innerHTML='Noch nicht eingerichtet. Unter „Einrichten“ den Freigabe-Link eines OpenCloud-Ordners eintragen.';$('clBtns').innerHTML='';return}
+  let kind='';try{kind=B.cloud.resolve(c).kind}catch(e){}
+  $('clStatus').innerHTML=`Eingerichtet (${esc(kind)}) · Datei <code>${esc(B.cloud.fileName(c))}</code>${c.auto?' · automatisch':''}<br>`+(last?`Zuletzt hochgeladen: ${esc(fmt(last.at))}`+(last.fp!==fingerprint()?' · <span class="warn">seitdem geändert</span>':' · aktuell'):'<span class="warn">Noch nicht hochgeladen.</span>');
+  $('clBtns').innerHTML='<button class="b primary" id="clUp">In die Cloud hochladen</button><button class="b" id="clDown">Aus der Cloud laden</button>';
+}
+function fillForm(){const c=B.cloud.get()||{};$('clUrl').value=c.url||'';$('clUser').value=c.user||'';$('clPass').value=c.pass||'';$('clDevice').value=c.device||'';$('clAuto').checked=!!c.auto}
+function readForm(){return {url:$('clUrl').value.trim(),user:$('clUser').value.trim(),pass:$('clPass').value,device:$('clDevice').value.trim()||'handy',auto:$('clAuto').checked}}
+async function cloudUpload(silent){const c=B.cloud.get();if(!c)return;const f=B.allFile();if(!Object.keys(f.data).length){if(!silent)toast('Noch keine Spiele zum Sichern');return}
+  try{const name=await B.cloud.upload(c,f);ls.set(CLAST,JSON.stringify({at:new Date().toISOString(),fp:fingerprint()}));cloudStatus();mark();toast((silent?'Automatisch ':'')+'in die Cloud gesichert: '+name)}
+  catch(err){if(!silent)$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`;else toast('Cloud-Sicherung fehlgeschlagen')}}
+$('clForm').addEventListener('submit',e=>{e.preventDefault();const c=readForm();try{B.cloud.resolve(c)}catch(err){$('clMsg').textContent=err.message;return}B.cloud.set(c);$('clMsg').textContent='Gespeichert. Jetzt „Verbindung testen“.';cloudStatus()});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.id;
+  if(id==='clTest'){const c=readForm();$('clMsg').textContent='Teste …';try{$('clMsg').textContent=await B.cloud.test(c)}catch(err){$('clMsg').textContent=err.message}}
+  if(id==='clRemove'){B.cloud.set(null);ls.del(CLAST);fillForm();$('clMsg').textContent='Cloud-Einstellungen gelöscht.';$('clList').innerHTML='';cloudStatus()}
+  if(id==='clUp')cloudUpload(false);
+  if(id==='clDown'){const c=B.cloud.get();$('clList').innerHTML='<p class="note">Lade Liste …</p>';
+    try{const files=await B.cloud.list(c);$('clList').innerHTML=files.length?`<p class="note">Welche Sicherung einspielen? Danach wählst du Zusammenführen oder Ersetzen.</p><div class="flist">${files.map(f=>`<button data-file="${esc(f.name)}"><span>${esc(f.name)}${f.name===B.cloud.fileName(c)?' <small>(dieses Handy)</small>':''}</span><small>${f.modified?esc(fmt(f.modified)):''}</small></button>`).join('')}</div>`:'<p class="note">Im Ordner liegt noch keine Sicherung.</p>'}
+    catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
+  if(b.dataset.file){const c=B.cloud.get();try{preview(await B.parse(await B.cloud.download(c,b.dataset.file)));$('clList').innerHTML=''}catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
+});
+fillForm();cloudStatus();
+(()=>{const c=B.cloud.get();if(!c||!c.auto||B.inFrame)return;let last=null;try{last=JSON.parse(ls.get(CLAST)||'null')}catch(e){}if(!last||last.fp!==fingerprint())cloudUpload(true)})();
+/* ---------- Version ---------- */
+$('ver').innerHTML=`Spieleabend ${esc(B.VERSION)} · Stand ${esc(B.VERSION_DATE.split('-').reverse().join('.'))}<details><summary>Neu in dieser Version</summary><ul>${B.CHANGES.map(([v,t])=>`<li><b>${esc(v)}</b>: ${esc(t)}</li>`).join('')}</ul></details>`;
 if(B.inFrame)$('bkHint').textContent='In dieser Vorschau geht nur „Als Text kopieren“. In der installierten App öffnet „Als Datei speichern“ das Teilen-Menü (Drive, Dateien, OpenCloud, WhatsApp).';
 status();
 if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

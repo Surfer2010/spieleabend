@@ -6,6 +6,11 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
+  const VERSION = '2.1.0', VERSION_DATE = '2026-12-21';
+  const CHANGES = [
+    ['2.1.0', 'Doppelkopf: Auswertung aller Soli nach Art und aller Hochzeiten. OpenCloud-Sicherung einrichtbar. Versionsnummer sichtbar.'],
+    ['2.0.0', 'Spieleabend mit Doppelkopf, DOG, Skyjo, Everdell und Dominion. Sicherung je Spiel und gesamt, Namen aus anderen Spielen übernehmen.'],
+  ];
   const GAMES = {
     doko:  { key: 'doko.block.v1',        name: 'Doppelkopf', prefix: 'DOKO',  format: 'doko',              list: 'games',   one: 'Spiel',  many: 'Spiele'  },
     dog:   { key: 'dog-ergebnisliste-v1', name: 'DOG',        prefix: 'DOG',   format: 'dog-ergebnisliste', list: 'matches', one: 'Partie', many: 'Partien' },
@@ -102,11 +107,11 @@ window.Backup = (() => {
   function replace(id, inc) { return { data: clean(id, inc), msg: `${GAMES[id].name}: ersetzt (${count(id, inc)})` } }
 
   /* ---------- Erzeugen ---------- */
-  function gameFile(id, d) { return { format: GAMES[id].format, version: 1, created: new Date().toISOString(), ...clean(id, d) } }
+  function gameFile(id, d) { return { format: GAMES[id].format, version: 1, app: 'Spieleabend ' + VERSION, created: new Date().toISOString(), ...clean(id, d) } }
   function allFile() {
     const data = {};
     for (const id of IDS) { const d = read(id); if (d && !d.example) data[GAMES[id].key] = clean(id, d) }
-    return { format: 'spieleabend-backup', version: 1, created: new Date().toISOString(), data };
+    return { format: 'spieleabend-backup', version: 1, app: 'Spieleabend ' + VERSION, created: new Date().toISOString(), data };
   }
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` };
 
@@ -138,5 +143,53 @@ window.Backup = (() => {
     const e = x => x.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     return `<div class="known"><span class="known-l">Aus anderen Spielen übernehmen:</span> ${names.map(n => `<button type="button" class="${cls || 'chip'}" data-act="addKnown" data-name="${e(n)}">+ ${e(n)}</button>`).join(' ')}</div>`;
   }
-  return { knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
+  /* ---------- OpenCloud / WebDAV ----------
+     Zwei Wege:
+     1. Öffentlicher Freigabe-Link eines Ordners mit Bearbeiten-Recht: https://cloud.example.de/s/<token>
+        -> WebDAV unter <server>/dav/public-files/<token>/, Benutzer "public", Passwort = Link-Passwort (falls gesetzt)
+     2. Beliebige WebDAV-Ordner-Adresse mit Benutzer und App-Passwort
+     Der Server muss Anfragen von dieser App-Adresse erlauben (CORS). */
+  const CLOUD_KEY = 'spieleabend.cloud';
+  const cloud = {
+    get() { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null') } catch (e) { return null } },
+    set(c) { try { if (c) localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); else localStorage.removeItem(CLOUD_KEY) } catch (e) {} },
+    resolve(c) {
+      const url = String(c?.url || '').trim(); if (!/^https:\/\//i.test(url)) throw new Error('Bitte eine Adresse eingeben, die mit https:// beginnt.');
+      const m = url.match(/^(https:\/\/[^/]+)(?:\/[^?#]*)?\/s\/([A-Za-z0-9_-]+)/);
+      if (m) return { base: `${m[1]}/dav/public-files/${m[2]}/`, user: 'public', pass: c.pass || '', kind: 'Freigabe-Link' };
+      return { base: url.endsWith('/') ? url : url + '/', user: c.user || '', pass: c.pass || '', kind: 'WebDAV' };
+    },
+    fileName(c) { const n = String(c?.device || 'handy').trim().toLowerCase().replace(/[^a-z0-9äöüß_-]+/g, '-').replace(/^-+|-+$/g, '') || 'handy'; return `spieleabend-${n}.json` },
+    async req(c, method, name, body, extra) {
+      const r = this.resolve(c), headers = { ...(extra || {}) };
+      if (r.user || r.pass) headers.Authorization = 'Basic ' + btoa(unescape(encodeURIComponent(r.user + ':' + r.pass)));
+      if (inFrame) throw new Error('Im Vorschaufenster des Chats ist keine Verbindung möglich. Bitte in der installierten App einrichten.');
+      let res;
+      try { res = await fetch(r.base + (name ? encodeURIComponent(name) : ''), { method, headers, body, cache: 'no-store' }) }
+      catch (e) { throw new Error('Keine Verbindung zum Server. Adresse prüfen. Wenn sie stimmt, muss der Server Anfragen von ' + location.origin + ' erlauben (CORS).') }
+      if (res.status === 401) throw new Error('Anmeldung abgelehnt: Passwort oder Benutzer prüfen.');
+      if (res.status === 403) throw new Error('Keine Berechtigung. Der Freigabe-Link braucht das Recht „Bearbeiten“ bzw. Hochladen.');
+      if (res.status === 404) throw new Error(name ? 'Datei nicht gefunden.' : 'Ordner nicht gefunden: Link oder Adresse prüfen.');
+      if (!res.ok && res.status !== 207) throw new Error('Der Server antwortet mit Fehler ' + res.status + '.');
+      return res;
+    },
+    async list(c) {
+      const body = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getlastmodified/><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>';
+      const res = await this.req(c, 'PROPFIND', '', body, { Depth: '1', 'Content-Type': 'application/xml' });
+      const xml = new DOMParser().parseFromString(await res.text(), 'application/xml'), out = [];
+      for (const r of xml.getElementsByTagNameNS('DAV:', 'response')) {
+        const href = r.getElementsByTagNameNS('DAV:', 'href')[0]?.textContent || '';
+        const name = decodeURIComponent(href.replace(/\/+$/, '').split('/').pop() || '');
+        if (!/\.json$/i.test(name) || r.getElementsByTagNameNS('DAV:', 'collection').length) continue;
+        const lm = r.getElementsByTagNameNS('DAV:', 'getlastmodified')[0]?.textContent;
+        out.push({ name, modified: lm ? new Date(lm).toISOString() : null, size: +(r.getElementsByTagNameNS('DAV:', 'getcontentlength')[0]?.textContent || 0) });
+      }
+      return out.sort((a, b) => String(b.modified).localeCompare(String(a.modified)));
+    },
+    async test(c) { await this.req(c, 'PROPFIND', '', null, { Depth: '0' }); return 'Verbindung klappt (' + this.resolve(c).kind + ').' },
+    async upload(c, obj) { const name = this.fileName(c); await this.req(c, 'PUT', name, JSON.stringify(obj, null, 1), { 'Content-Type': 'application/json' }); return name },
+    async download(c, name) { const res = await this.req(c, 'GET', name); return await res.text() },
+  };
+
+  return { VERSION, VERSION_DATE, CHANGES, cloud, knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
 })();

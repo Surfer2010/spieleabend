@@ -1,4 +1,4 @@
-Spieleabend – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
+Spieleabend 2.1.0 – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
 
 Installieren
 1. Alle Dateien dieses Ordners zusammen auf den Webserver (HTTPS) legen.
@@ -12,3 +12,12 @@ Installieren
   "Zusammenführen" (ergänzt, nichts geht verloren) oder "Ersetzen" (neues Handy).
 - Jede Stelle liest jede Sicherung und nimmt sich ihren Teil.
 - Alte Sicherungen (DOKO1-Codes, DOG-JSON) funktionieren weiter.
+
+Cloud-Sicherung (OpenCloud)
+- Startseite > Sicherung aller Spiele > Cloud-Sicherung > Einrichten.
+- In OpenCloud einen Ordner anlegen, öffentlich teilen mit Recht "Bearbeiten",
+  am besten mit Passwort. Link + Passwort eintragen, jedem Handy einen Namen geben.
+- Der Server muss https://surfer2010.github.io als erlaubten Ursprung (CORS) zulassen.
+- Alternativ jede WebDAV-Ordner-Adresse mit Benutzer und App-Passwort.
+
+Version: unten auf der Startseite, mit Liste der Neuerungen.

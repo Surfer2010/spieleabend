@@ -105,6 +105,10 @@ h2{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0;text-
 .kv div{background:var(--sheet);padding:10px 12px}
 .kv b{display:block;font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
 table.t{width:100%;border-collapse:collapse;font-size:.92rem}
+.tscroll{overflow-x:auto}.tscroll td,.tscroll th{white-space:nowrap}
+table.t tfoot td{border-top:2px solid var(--line);border-bottom:0}
+.jump{display:flex;gap:8px;flex-wrap:wrap}.jump a{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.88rem;color:var(--ink);text-decoration:none}
+html{scroll-padding-top:80px}
 table.t th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line)}
 table.t td{padding:8px 12px;border-bottom:1px solid var(--rule)}
 table.t td.r,table.t th.r{text-align:right;font-variant-numeric:tabular-nums}
@@ -187,7 +191,7 @@ details summary{cursor:pointer;font-weight:700}
 <main id="main"></main>
 <nav class="tabs" aria-label="Bereiche"><div class="in">
   <button data-tab="stand"><span class="ic">≡</span>Stand</button>
-  <button data-tab="leistung"><span class="ic">⚖</span>Leistung</button>
+  <button data-tab="leistung"><span class="ic">⚖</span>Auswertung</button>
   <button data-tab="block"><span class="ic">▤</span>Block</button>
   <button class="add" data-act="new"><span class="ic">+</span>Spiel</button>
   <button data-tab="spieler"><span class="ic">◉</span>Spieler</button>
@@ -394,6 +398,52 @@ function elo(){
   });
   return {R,N,hist,last};
 }
+/* ---------- Soli & Hochzeiten ---------- */
+const SHORT={fleischlos:'Fleischl.',herz:'Herz',pik:'Pik',kreuz:'Kreuz',buben:'Buben',damen:'Damen',bubendamen:'B+D'};
+function soloHzStats(games){
+  const types=TYPES.filter(([t])=>isSolo(t)).map(([t])=>t);
+  const by=Object.fromEntries(types.map(t=>[t,{n:0,w:0,val:0,pts:0}])),all={n:0,w:0,val:0,pts:0},who={};
+  const hz={n:0,w:0,alone:0,aloneW:0,val:0,by:{},partner:{}};
+  for(const g of games){const c=compute(g);
+    if(isSolo(g.type)){const s=g.re[0],win=c.winner==='re';for(const o of [by[g.type],all]){o.n++;if(win)o.w++;o.val+=Math.abs(c.value);o.pts+=c.pts[s]}
+      const w=who[s]??={n:0,w:0,pts:0,t:{}};w.n++;if(win)w.w++;w.pts+=c.pts[s];const wt=w.t[g.type]??={n:0,w:0};wt.n++;if(win)wt.w++}
+    if(g.type==='hochzeit'&&g.hz){const win=c.winner==='re';hz.n++;if(win)hz.w++;hz.val+=Math.abs(c.value);if(g.hzAlone){hz.alone++;if(win)hz.aloneW++}
+      const b=hz.by[g.hz]??={n:0,w:0,alone:0,pts:0};b.n++;if(win)b.w++;if(g.hzAlone)b.alone++;b.pts+=c.pts[g.hz];
+      if(!g.hzAlone){const pa=g.re.find(x=>x!==g.hz);if(pa){const q=hz.partner[pa]??={n:0,w:0,pts:0};q.n++;if(win)q.w++;q.pts+=c.pts[pa]}}}
+  }
+  return {types,by,all,who,hz};
+}
+const avg=(a,b)=>b?(a/b).toFixed(1).replace('.',','):'–';
+function vSoliHz(games){
+  const S=soloHzStats(games),nG=games.length;
+  let out=`<section class="stack" id="soli"><div class="row" style="justify-content:space-between"><h2>Soli</h2><span class="sub">${S.all.n} von ${nG} Spielen (${pct(S.all.n,nG)})</span></div>`;
+  if(!S.all.n)out+=`<div class="sheet empty">In diesem Zeitraum wurde kein Solo gespielt.</div>`;
+  else{
+    const rows=S.types.filter(t=>S.by[t].n).map(t=>{const o=S.by[t];return `<tr><td>${TNAME[t]}</td><td class="r">${o.n}</td><td class="r">${o.w}</td><td class="r">${pct(o.w,o.n)}</td><td class="r">${avg(o.val,o.n)}</td><td class="r ${cls(o.pts)}">${sg(o.pts)}</td></tr>`}).join('');
+    const A=S.all;
+    out+=`<div class="sheet tscroll"><table class="t"><thead><tr><th>Art</th><th class="r">Gespielt</th><th class="r">Gew.</th><th class="r">Quote</th><th class="r">Ø Wert</th><th class="r">Pkt. Solist</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td><b>Alle Soli</b></td><td class="r"><b>${A.n}</b></td><td class="r"><b>${A.w}</b></td><td class="r"><b>${pct(A.w,A.n)}</b></td><td class="r"><b>${avg(A.val,A.n)}</b></td><td class="r ${cls(A.pts)}"><b>${sg(A.pts)}</b></td></tr></tfoot></table></div>`;
+    const used=S.types.filter(t=>S.by[t].n),ppl=Object.keys(S.who).sort((a,b)=>S.who[b].n-S.who[a].n);
+    out+=`<div class="sheet tscroll"><table class="t"><thead><tr><th>Solist</th>${used.map(t=>`<th class="r">${SHORT[t]}</th>`).join('')}<th class="r">Alle</th><th class="r">Pkt.</th></tr></thead><tbody>
+      ${ppl.map(id=>{const w=S.who[id];return `<tr><td>${h(pName(id))}</td>${used.map(t=>`<td class="r">${w.t[t]?`${w.t[t].n}<span class="sub"> (${w.t[t].w})</span>`:'·'}</td>`).join('')}<td class="r"><b>${w.n}</b><span class="sub"> (${w.w})</span></td><td class="r ${cls(w.pts)}">${sg(w.pts)}</td></tr>`}).join('')}</tbody></table></div>
+      <p class="help">Je Feld: gespielt (davon gewonnen). „Ø Wert“ ist der Spielwert vor der Verdreifachung, „Pkt. Solist“ die Punkte, die die Solisten insgesamt bekommen oder verloren haben.</p>`;
+  }
+  out+=`</section>`;
+  const H=S.hz;
+  out+=`<section class="stack" id="hochzeiten"><div class="row" style="justify-content:space-between"><h2>Hochzeiten</h2><span class="sub">${H.n} von ${nG} Spielen (${pct(H.n,nG)})</span></div>`;
+  if(!H.n)out+=`<div class="sheet empty">In diesem Zeitraum gab es keine Hochzeit.</div>`;
+  else{
+    out+=`<div class="kv"><div><span class="label">Hochzeiten</span><b>${H.n}</b><span class="sub">${H.w} gewonnen · ${pct(H.w,H.n)}</span></div>
+      <div><span class="label">Mit Partner</span><b>${H.n-H.alone}</b><span class="sub">${H.w-H.aloneW} gewonnen · ${pct(H.w-H.aloneW,H.n-H.alone)}</span></div>
+      <div><span class="label">Allein gespielt</span><b>${H.alone}</b><span class="sub">${H.aloneW} gewonnen · ${pct(H.aloneW,H.alone)}</span></div>
+      <div><span class="label">Ø Spielwert</span><b>${avg(H.val,H.n)}</b></div></div>`;
+    const ids=[...new Set([...Object.keys(H.by),...Object.keys(H.partner)])].sort((a,b)=>((H.by[b]?.n||0)-(H.by[a]?.n||0))||((H.partner[b]?.n||0)-(H.partner[a]?.n||0)));
+    out+=`<div class="sheet tscroll"><table class="t"><thead><tr><th>Spieler</th><th class="r">Hatte</th><th class="r">Gew.</th><th class="r">Allein</th><th class="r">Pkt.</th><th class="r">Als Partner</th><th class="r">Gew.</th></tr></thead><tbody>
+      ${ids.map(id=>{const b=H.by[id],q=H.partner[id];return `<tr><td>${h(pName(id))}</td><td class="r">${b?b.n:'·'}</td><td class="r">${b?b.w:'·'}</td><td class="r">${b&&b.alone?b.alone:'·'}</td><td class="r ${cls(b?.pts||0)}">${b?sg(b.pts):'·'}</td><td class="r">${q?q.n:'·'}</td><td class="r">${q?q.w:'·'}</td></tr>`}).join('')}</tbody></table></div>
+      <p class="help">„Hatte“: wer die Hochzeit auf der Hand hatte. „Als Partner“: wer mit dem ersten fremden Stich dazukam.</p>`;
+  }
+  return out+`</section>`;
+}
 function vLeistung(){
   const games=filtered();
   if(!games.length) return `<section class="sheet empty">Noch keine Spiele${state.filter!=='all'?' in diesem Zeitraum':''}.</section>`;
@@ -405,10 +455,12 @@ function vLeistung(){
   const elist=ids.map((id,i)=>`<li data-act="openPlayer" data-id="${id}" style="cursor:pointer"><span class="rank">${i+1}</span>
     <span class="pname"><span class="dot" style="background:${pColor(id)}"></span><span class="n">${h(pName(id))}${E.N[id]<ELO_PROV?' <span class="tag ko">vorläufig</span>':''}<br><span class="sub">${E.N[id]} Spiele · zuletzt ${sg(Math.round(E.last[id]))}</span></span></span>
     <span class="big">${Math.round(E.R[id])}</span></li>`).join('');
-  return `<section class="stack"><div class="row" style="justify-content:space-between"><h2>Leistung</h2><span class="sub">Punkte ÷ (Spiele + ${K_DAMP})</span></div>
+  return `<nav class="jump" aria-label="Abschnitte"><a href="#leistung">Leistung</a><a href="#soli">Soli</a><a href="#hochzeiten">Hochzeiten</a><a href="#elo">Elo</a></nav>
+    <section class="stack" id="leistung"><div class="row" style="justify-content:space-between"><h2>Leistung</h2><span class="sub">Punkte ÷ (Spiele + ${K_DAMP})</span></div>
     <div class="sheet"><ol class="standings">${list}</ol></div>
     <p class="help">Jeder bekommt rechnerisch ${K_DAMP} Spiele mit 0 Punkten dazu. Wer viel spielt, merkt davon kaum etwas; ein paar Glücksspiele zählen dadurch nur noch wenig.</p></section>
-    <section class="stack"><div class="row" style="justify-content:space-between"><h2>Elo-Wertung <span class="tag solo">experimentell</span></h2><span class="sub">alle Spiele</span></div>
+    ${vSoliHz(games)}
+    <section class="stack" id="elo"><div class="row" style="justify-content:space-between"><h2>Elo-Wertung <span class="tag solo">experimentell</span></h2><span class="sub">alle Spiele</span></div>
     <div class="sheet"><ol class="standings">${elist}</ol>
     <div class="chart-wrap">${chart(ids.map(id=>({v:E.hist[id].v,x:E.hist[id].x,c:pColor(id)})),{base:ELO_START})}</div>
     <div class="legend">${ids.map(id=>`<span><span class="dot" style="background:${pColor(id)}"></span>${h(pName(id))}</span>`).join('')}</div></div>

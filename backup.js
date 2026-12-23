@@ -6,8 +6,9 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.3.0', VERSION_DATE = '2026-12-23';
+  const VERSION = '2.4.0', VERSION_DATE = '2026-12-23';
   const CHANGES = [
+    ['2.4.0', 'Profile mit eigener Farbe und eigener Sicherung. Gemeinsamer Familien-Block in der Cloud, den alle Handys automatisch abgleichen. Frühere Stände zurückholen. Update-Knopf.'],
     ['2.3.0', 'Cloud-Sicherung per QR-Code auf weiteren Handys einrichten.'],
     ['2.2.0', 'Skyjo: mehrere Spiele gleichzeitig offen und später fortsetzbar, vorzeitig beenden, Statistik zählt auch Runden offener Spiele.'],
     ['2.1.0', 'Doppelkopf: Auswertung aller Soli nach Art und aller Hochzeiten. OpenCloud-Sicherung einrichtbar. Versionsnummer sichtbar.'],
@@ -23,9 +24,43 @@ window.Backup = (() => {
   const IDS = Object.keys(GAMES);
   const inFrame = (() => { try { return window.self !== window.top } catch (e) { return true } })();
 
+  /* ---------- Profile ----------
+     Jedes Profil hat eigene Spieldaten, eigene Sicherung und eigene Cloud-Einstellungen.
+     Das Standardprofil ("default") nutzt die bisherigen Speicherschlüssel, andere ein Präfix p.<id>.
+     Name, Farbe und Anzeigeart gelten nur auf diesem Handy. */
+  const PROF_KEY = 'spieleabend.profiles';
+  const PCOLORS = ['#1d2a5c', '#2f6b3a', '#b3362b', '#c8761e', '#7a2337', '#119aa8', '#8a4fc2', '#5b6374'];
+  const STYLES = [['streifen', 'Streifen'], ['rahmen', 'Rahmen'], ['getoent', 'Getönt']];
+  function profiles() {
+    try { const p = JSON.parse(localStorage.getItem(PROF_KEY) || 'null'); if (p && Array.isArray(p.list) && p.list.length) { if (!p.list.some(x => x.id === p.active)) p.active = p.list[0].id; return p } } catch (e) {}
+    return { active: 'default', list: [{ id: 'default', name: 'Familie', color: PCOLORS[0], style: 'streifen' }] };
+  }
+  function saveProfiles(p) { try { localStorage.setItem(PROF_KEY, JSON.stringify(p)); return true } catch (e) { return false } }
+  function profile() { const p = profiles(); return p.list.find(x => x.id === p.active) || p.list[0] }
+  function key(base, pid) { const id = pid || profile().id; return id === 'default' ? base : `p.${id}.${base}` }
+  // alle Speicherschlüssel eines Profils (zum Löschen)
+  function profileKeys(pid) { const pre = pid === 'default' ? null : `p.${pid}.`, out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (pre ? k.startsWith(pre) : false) out.push(k) } } catch (e) {} return out }
+  const slug = t => String(t || '').trim().toLowerCase().replace(/[^a-z0-9äöüß_-]+/g, '-').replace(/^-+|-+$/g, '') || 'profil';
+
   /* ---------- Speicher ---------- */
-  function read(id) { try { const d = JSON.parse(localStorage.getItem(GAMES[id].key) || 'null'); return valid(id, d) ? d : null } catch (e) { return null } }
-  function write(id, d) { try { if (d) localStorage.setItem(GAMES[id].key, JSON.stringify(d)); else localStorage.removeItem(GAMES[id].key); return true } catch (e) { return false } }
+  let quiet = false; // Schreibvorgänge des Abgleichs lösen keinen neuen Abgleich aus
+  function read(id) { try { const d = JSON.parse(localStorage.getItem(key(GAMES[id].key)) || 'null'); return valid(id, d) ? d : null } catch (e) { return null } }
+  function write(id, d) { const q = quiet; quiet = true; try { if (d) localStorage.setItem(key(GAMES[id].key), JSON.stringify(d)); else localStorage.removeItem(key(GAMES[id].key)); return true } catch (e) { return false } finally { quiet = q } }
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(key(k)) || 'null') } catch (e) { return null } }
+  function lsSet(k, v) { const q = quiet; quiet = true; try { if (v == null) localStorage.removeItem(key(k)); else localStorage.setItem(key(k), JSON.stringify(v)); return true } catch (e) { return false } finally { quiet = q } }
+
+  /* ---------- Frühere Stände (lokal, je Profil, die letzten 6) ---------- */
+  const SNAP = 'spieleabend.snaps';
+  function snapshot(reason) {
+    const data = {}; for (const id of IDS) { const d = read(id); if (d && !d.example) data[id] = d }
+    if (!Object.keys(data).length) return;
+    let list = lsGet(SNAP) || []; const j = JSON.stringify(data);
+    if (list[0] && JSON.stringify(list[0].data) === j) return;
+    list.unshift({ at: new Date().toISOString(), reason, data });
+    for (let n = 6; n >= 1; n--) { list = list.slice(0, n); if (lsSet(SNAP, list)) return }
+  }
+  function snapshots() { return lsGet(SNAP) || [] }
+  function restoreSnapshot(i) { const s = snapshots()[i]; if (!s) return false; snapshot('vor dem Zurückholen'); for (const id of IDS) write(id, s.data[id] || null); return true }
   function valid(id, d) { return !!d && Array.isArray(d.players) && Array.isArray(d[GAMES[id].list]) }
   function count(id, d) { const g = GAMES[id], n = d[g.list].length; return `${n} ${n === 1 ? g.one : g.many}, ${d.players.length} Spieler` }
   function clean(id, d) { const o = { ...d }; delete o.example; return o }
@@ -104,6 +139,7 @@ window.Backup = (() => {
     out.deleted = out.deleted || [];
     const { m, added } = mapPlayers(out, inc);
     const r = mergeList(out, inc, GAMES[id].list, CONV[id](m));
+    if (inc.rules && (inc.rulesUpd || 0) > (out.rulesUpd || 0)) { out.rules = inc.rules; out.rulesUpd = inc.rulesUpd }
     return { data: out, msg: `${GAMES[id].name}: ${r.add} neu, ${r.upd} aktualisiert, ${added} neue Spieler` };
   }
   function replace(id, inc) { return { data: clean(id, inc), msg: `${GAMES[id].name}: ersetzt (${count(id, inc)})` } }
@@ -113,7 +149,7 @@ window.Backup = (() => {
   function allFile() {
     const data = {};
     for (const id of IDS) { const d = read(id); if (d && !d.example) data[GAMES[id].key] = clean(id, d) }
-    return { format: 'spieleabend-backup', version: 1, app: 'Spieleabend ' + VERSION, created: new Date().toISOString(), data };
+    return { format: 'spieleabend-backup', version: 1, app: 'Spieleabend ' + VERSION, profile: profile().name, created: new Date().toISOString(), data };
   }
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` };
 
@@ -153,8 +189,8 @@ window.Backup = (() => {
      Der Server muss Anfragen von dieser App-Adresse erlauben (CORS). */
   const CLOUD_KEY = 'spieleabend.cloud';
   const cloud = {
-    get() { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null') } catch (e) { return null } },
-    set(c) { try { if (c) localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); else localStorage.removeItem(CLOUD_KEY) } catch (e) {} },
+    get() { return lsGet(CLOUD_KEY) },
+    set(c) { lsSet(CLOUD_KEY, c || null) },
     resolve(c) {
       const url = String(c?.url || '').trim(); if (!/^https:\/\//i.test(url)) throw new Error('Bitte eine Adresse eingeben, die mit https:// beginnt.');
       const m = url.match(/^(https:\/\/[^/]+)(?:\/[^?#]*)?\/s\/([A-Za-z0-9_-]+)/);
@@ -162,6 +198,52 @@ window.Backup = (() => {
       return { base: url.endsWith('/') ? url : url + '/', user: c.user || '', pass: c.pass || '', kind: 'WebDAV' };
     },
     fileName(c) { const n = String(c?.device || 'handy').trim().toLowerCase().replace(/[^a-z0-9äöüß_-]+/g, '-').replace(/^-+|-+$/g, '') || 'handy'; return `spieleabend-${n}.json` },
+    syncName(c) { return `spieleabend-block-${slug(c?.block || profile().name)}.json` },
+    async raw(c, method, name, body, extra) {
+      const r = this.resolve(c), headers = { ...(extra || {}) };
+      if (r.user || r.pass) headers.Authorization = 'Basic ' + btoa(unescape(encodeURIComponent(r.user + ':' + r.pass)));
+      if (inFrame) throw new Error('Im Vorschaufenster des Chats ist keine Verbindung möglich. Bitte in der installierten App nutzen.');
+      try { return await fetch(r.base + (name ? encodeURIComponent(name) : ''), { method, headers, body, cache: 'no-store' }) }
+      catch (e) { const er = new Error('Keine Verbindung zum Server. Internet prüfen. Wenn es sonst geht, muss der Server Anfragen von ' + location.origin + ' erlauben (CORS).'); er.network = true; throw er }
+    },
+    async etag(c, name) {
+      const res = await this.raw(c, 'PROPFIND', name, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>', { Depth: '0', 'Content-Type': 'application/xml' });
+      if (res.status === 404) return null; if (!res.ok && res.status !== 207) return undefined;
+      const x = new DOMParser().parseFromString(await res.text(), 'application/xml');
+      return x.getElementsByTagNameNS('DAV:', 'getetag')[0]?.textContent || undefined;
+    },
+    // Gemeinsamer Block: holen, mit dem eigenen Stand zusammenführen, Ergebnis hochladen.
+    // Schutz vor gleichzeitigem Schreiben über ETag (If-Match); bei Konflikt neu holen und wiederholen.
+    async sync(c) {
+      const name = this.syncName(c); let pulled = false;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const g = await this.raw(c, 'GET', name);
+        let remote = null, tag = null;
+        if (g.status === 401 || g.status === 403) throw new Error(g.status === 401 ? 'Anmeldung abgelehnt: Passwort prüfen.' : 'Keine Berechtigung: der Link braucht das Recht „Bearbeiten“.');
+        if (g.ok) { tag = g.headers.get('ETag'); const txt = await g.text(); if (txt.trim()) remote = await parse(txt); if (!tag) tag = await this.etag(c, name).catch(() => undefined) }
+        else if (g.status !== 404) throw new Error('Der Server antwortet mit Fehler ' + g.status + '.');
+        if (remote) {
+          let changed = false;
+          for (const id of IDS) { const inc = remote.data[id]; if (!inc) continue; const loc = read(id); const r = merge(id, loc, inc);
+            if (JSON.stringify(r.data) !== JSON.stringify(loc)) { if (!changed) snapshot('vor dem Abgleich'); changed = true; write(id, r.data) } }
+          if (changed) pulled = true;
+        }
+        const f = allFile();
+        if (!Object.keys(f.data).length && !remote) return { pulled, pushed: false, msg: 'Noch nichts abzugleichen.' };
+        const same = remote && IDS.every(id => JSON.stringify(f.data[GAMES[id].key] || null) === JSON.stringify(remote.data[id] ? clean(id, remote.data[id]) : null));
+        if (same) return { pulled, pushed: false, msg: pulled ? 'Neuer Stand geladen.' : 'Alles aktuell.' };
+        const cond = this.noCond ? {} : tag ? { 'If-Match': tag } : (g.status === 404 ? { 'If-None-Match': '*' } : {});
+        let res;
+        try { res = await this.raw(c, 'PUT', name, JSON.stringify(f), { ...cond, 'Content-Type': 'application/json' }) }
+        catch (e) { if (e.network && Object.keys(cond).length && !this.noCond) { this.noCond = true; attempt--; continue } throw e }
+        if (res.status === 412) continue; // jemand anderes war schneller: neu holen und zusammenführen
+        if (!res.ok) throw new Error(res.status === 403 ? 'Keine Berechtigung: der Link braucht das Recht „Bearbeiten“.' : 'Hochladen fehlgeschlagen (Fehler ' + res.status + ').');
+        return { pulled, pushed: true, msg: pulled ? 'Neuer Stand geladen und abgeglichen.' : 'Eigene Änderungen hochgeladen.' };
+      }
+      throw new Error('Gerade speichern mehrere Handys gleichzeitig. Bitte gleich noch einmal abgleichen.');
+    },
+    // Eigenen Stand als gemeinsamen Block erzwingen (nach dem Zurückholen eines früheren Stands)
+    async push(c) { const res = await this.raw(c, 'PUT', this.syncName(c), JSON.stringify(allFile()), { 'Content-Type': 'application/json' }); if (!res.ok) throw new Error('Hochladen fehlgeschlagen (Fehler ' + res.status + ').'); return true },
     async req(c, method, name, body, extra) {
       const r = this.resolve(c), headers = { ...(extra || {}) };
       if (r.user || r.pass) headers.Authorization = 'Basic ' + btoa(unescape(encodeURIComponent(r.user + ':' + r.pass)));
@@ -193,5 +275,75 @@ window.Backup = (() => {
     async download(c, name) { const res = await this.req(c, 'GET', name); return await res.text() },
   };
 
-  return { VERSION, VERSION_DATE, CHANGES, cloud, knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
+  /* ---------- Automatischer Abgleich ---------- */
+  const SYNC_LAST = 'spieleabend.syncLast';
+  let syncing = null, syncTimer = null;
+  function syncState() { return lsGet(SYNC_LAST) }
+  async function runSync(reason) {
+    const c = cloud.get(); if (!c || !c.sync || inFrame) return null;
+    if (syncing) return syncing;
+    syncing = (async () => {
+      try { const r = await cloud.sync(c); lsSet(SYNC_LAST, { at: new Date().toISOString(), ok: true, msg: r.msg }); if (r.pulled) onPulled(); fire(r); return r }
+      catch (e) { lsSet(SYNC_LAST, { at: new Date().toISOString(), ok: false, msg: e.message }); fire({ error: e.message }); return { error: e.message } }
+      finally { syncing = null }
+    })();
+    return syncing;
+  }
+  function fire(r) { try { window.dispatchEvent(new CustomEvent('spieleabend:sync', { detail: r })) } catch (e) {} }
+  // Auf Spielseiten: Hinweis, dass ein neuer Stand geladen wurde
+  function onPulled() {
+    if (document.body && document.body.dataset.syncPage === 'home') return;
+    if (document.getElementById('sa-pulled')) return;
+    const b = document.createElement('div'); b.id = 'sa-pulled';
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:#1b2130;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:600 14px system-ui,sans-serif;box-shadow:0 4px 16px #0005';
+    b.innerHTML = '<span>Neuer Stand aus dem Familien-Block geladen.</span><button style="border:0;border-radius:999px;padding:8px 14px;font:700 14px system-ui;background:#fff;color:#1b2130">Anzeigen</button>';
+    b.querySelector('button').onclick = () => location.reload();
+    document.body.append(b);
+  }
+  // Jede Änderung an Spieldaten löst nach kurzer Pause einen Abgleich aus
+  try {
+    const orig = Storage.prototype.setItem, gameKeys = () => IDS.map(id => key(GAMES[id].key));
+    Storage.prototype.setItem = function (k, v) {
+      orig.call(this, k, v);
+      if (!quiet && this === window.localStorage && gameKeys().includes(k)) { clearTimeout(syncTimer); syncTimer = setTimeout(() => runSync('änderung'), 2500) }
+    };
+  } catch (e) {}
+  let lastVisible = Date.now();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastVisible > 60000) runSync('vordergrund'); if (document.visibilityState === 'hidden') lastVisible = Date.now() });
+
+  /* ---------- Profil-Anzeige auf jeder Seite ---------- */
+  function hexA(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})` }
+  function showProfile() {
+    const P = profiles(), pr = profile(); if (P.list.length < 2) return;
+    const col = pr.color || PCOLORS[0];
+    const st = document.createElement('style');
+    st.textContent = `.sa-stripe{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:${col};z-index:70;pointer-events:none}
+      .sa-frame{position:fixed;inset:0;box-shadow:inset 0 0 0 5px ${col};z-index:69;pointer-events:none}
+      .sa-tint{position:fixed;inset:0;background:${hexA(col, .09)};z-index:68;pointer-events:none}
+      .sa-chip{display:inline-flex;align-items:center;gap:6px;background:${col};color:#fff;border:1.5px solid #fff8;border-radius:999px;padding:2px 10px;font:700 12px system-ui,sans-serif;white-space:nowrap;vertical-align:middle;margin-left:8px;max-width:40vw;overflow:hidden;text-overflow:ellipsis}`;
+    document.head.append(st);
+    const add = c => { const d = document.createElement('div'); d.className = c; document.body.append(d) };
+    add('sa-stripe'); if (pr.style === 'rahmen') add('sa-frame'); if (pr.style === 'getoent') add('sa-tint');
+    const h1 = document.querySelector('header h1');
+    if (h1) { const c = document.createElement('span'); c.className = 'sa-chip'; c.textContent = pr.name; h1.insertAdjacentElement('afterend', c) }
+    let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m) } m.content = col;
+  }
+
+  /* ---------- App-Update ---------- */
+  const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0) } return 0 };
+  async function checkUpdate() {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('Versionsdatei nicht gefunden (Fehler ' + r.status + ').');
+    const v = await r.json(); return { online: v.version, date: v.date, newer: cmpV(v.version, VERSION) > 0 };
+  }
+  async function doUpdate() {
+    try { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map(r => r.unregister())) } catch (e) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))) } catch (e) {}
+    location.reload();
+  }
+
+  const start = () => { showProfile(); setTimeout(() => runSync('start'), 400) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  return { profiles, saveProfiles, profile, key, profileKeys, PCOLORS, STYLES, slug, snapshot, snapshots, restoreSnapshot, runSync, syncState, checkUpdate, doUpdate, lsGet, lsSet, VERSION, VERSION_DATE, CHANGES, cloud, knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
 })();

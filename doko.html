@@ -204,7 +204,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="backup.js"></script>
 <script>
 "use strict";
-const KEY='doko.block.v1';
+const KEY=window.Backup.key('doko.block.v1');
 const TYPES=[['normal','Normalspiel'],['hochzeit','Hochzeit'],['fleischlos','Fleischlos'],['herz','Herz-Solo'],['pik','Pik-Solo'],['kreuz','Kreuz-Solo'],['buben','Buben-Solo'],['damen','Damen-Solo'],['bubendamen','Buben-Damen-Solo']];
 const TNAME=Object.fromEntries(TYPES);
 const isSolo=t=>t!=='normal'&&t!=='hochzeit';
@@ -782,8 +782,8 @@ document.addEventListener('click',async e=>{
     case 'hz':f.hz=t.dataset.id;if(f.hzPartner===f.hz)f.hzPartner=null;hzRe(f);renderForm();break;
     case 'hzP':f.hzPartner=t.dataset.id;f.hzAlone=false;hzRe(f);renderForm();break;
     case 'hzAlone':f.hzAlone=!f.hzAlone;if(f.hzAlone)f.hzPartner=null;hzRe(f);renderForm();break;
-    case 'rule':db.rules={...rules(),[t.dataset.k]:t.dataset.v};save();render();break;
-    case 'ruleT':db.rules={...rules(),[t.dataset.k]:!rules()[t.dataset.k]};save();render();break;
+    case 'rule':db.rules={...rules(),[t.dataset.k]:t.dataset.v};db.rulesUpd=Date.now();save();render();break;
+    case 'ruleT':db.rules={...rules(),[t.dataset.k]:!rules()[t.dataset.k]};db.rulesUpd=Date.now();save();render();break;
     case 'csv':{const c=csvText();if(!inFrame){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8'}));a.download='doppelkopf-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV gespeichert')}
       else{try{await navigator.clipboard.writeText(c);toast('CSV kopiert – in Excel einfügen')}catch(err){toast('Kopieren nicht möglich')}}break}
     case 're':{const id=t.dataset.id,max=isSolo(f.type)?1:2,i=f.re.indexOf(id);if(i>=0)f.re.splice(i,1);else{if(f.re.length>=max)f.re.shift();f.re.push(id)}renderForm();break}

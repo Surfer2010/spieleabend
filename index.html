@@ -68,12 +68,31 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
 .flist button:last-child{border-bottom:0}.flist button:focus-visible{outline:3px solid var(--ink)}
 .flist small{color:var(--muted)}
 .ver{max-width:760px;margin:6px auto 0;font-size:.82rem;color:var(--muted)}.ver details{margin-top:4px}.ver ul{margin:4px 0;padding-left:18px}
+.prof{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.prow{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.pcur{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}.pdot{width:16px;height:16px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.plist{display:flex;flex-wrap:wrap;gap:8px}
+.pbtn{border:2px solid var(--pc);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 .92rem var(--f-body);display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.pbtn.on{background:var(--pc);color:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sw button{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);cursor:pointer}.sw button.on{box-shadow:0 0 0 3px var(--ink)}
+.sw input[type=color]{width:44px;height:36px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:2px}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stl{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;font:700 .85rem var(--f-body);color:var(--ink)}
+.stl.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.mini{width:54px;height:70px;border-radius:8px;background:var(--bg);border:1px solid var(--line);position:relative;overflow:hidden}
+.mini i{position:absolute;left:0;right:0;top:0;height:5px}.mini b{position:absolute;inset:0}
+.pform{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.pform input[type=text]{border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:9px 10px;font:16px var(--f-body)}
+.snap{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}.snap:last-child{border-bottom:0}
+#updBanner{background:var(--card);border:2px solid var(--doko);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:.9rem;max-width:90vw;z-index:9}
 </style>
 </head>
-<body>
-<header><div><h1>Spieleabend</h1><p>Zähler und Statistik für die Familienrunde</p></div></header>
+<body data-sync-page="home">
+<header id="hdr"><div><h1>Spieleabend</h1><p>Zähler und Statistik für die Familienrunde</p></div></header>
 <main>
+  <section class="prof" id="profBox"></section>
+  <div id="updBanner" hidden></div>
   <a class="tile doko" href="doko.html"><span class="art" aria-hidden="true"><i>♣</i><i>♥</i></span><span><h2>Doppelkopf</h2><span class="info" id="i-doko">Spielblock, Leistung und Elo</span></span><span class="go" aria-hidden="true">›</span></a>
   <a class="tile dog" href="dog.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><rect x="2" y="2" width="80" height="80" rx="12" fill="#d9a865"/><rect x="2" y="2" width="80" height="80" rx="12" fill="none" stroke="#8f5e2a" stroke-width="2"/><circle cx="42" cy="42" r="30" fill="none" stroke="#b9854a" stroke-width="9"/><circle cx="72.0" cy="42.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="71.0" cy="49.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="68.0" cy="57.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="63.2" cy="63.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="57.0" cy="68.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="49.8" cy="71.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="72.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="34.2" cy="71.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="27.0" cy="68.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="20.8" cy="63.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="16.0" cy="57.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="13.0" cy="49.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="12.0" cy="42.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="13.0" cy="34.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="16.0" cy="27.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="20.8" cy="20.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="27.0" cy="16.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="34.2" cy="13.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="12.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="49.8" cy="13.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="57.0" cy="16.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="63.2" cy="20.8" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="68.0" cy="27.0" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="71.0" cy="34.2" r="2.4" fill="#7a4e24" opacity=".55"/><circle cx="42.0" cy="12.0" r="5.2" fill="#e5b52b" stroke="#0003"/><circle cx="40.4" cy="10.4" r="1.6" fill="#fff8"/><circle cx="42.0" cy="30.0" r="4" fill="#e5b52b" stroke="#0003"/><circle cx="42.0" cy="23.0" r="4" fill="#e5b52b" stroke="#0003"/><circle cx="72.0" cy="42.0" r="5.2" fill="#3c8dde" stroke="#0003"/><circle cx="70.4" cy="40.4" r="1.6" fill="#fff8"/><circle cx="54.0" cy="42.0" r="4" fill="#3c8dde" stroke="#0003"/><circle cx="61.0" cy="42.0" r="4" fill="#3c8dde" stroke="#0003"/><circle cx="42.0" cy="72.0" r="5.2" fill="#d9443a" stroke="#0003"/><circle cx="40.4" cy="70.4" r="1.6" fill="#fff8"/><circle cx="42.0" cy="54.0" r="4" fill="#d9443a" stroke="#0003"/><circle cx="42.0" cy="61.0" r="4" fill="#d9443a" stroke="#0003"/><circle cx="12.0" cy="42.0" r="5.2" fill="#2f9a5b" stroke="#0003"/><circle cx="10.4" cy="40.4" r="1.6" fill="#fff8"/><circle cx="30.0" cy="42.0" r="4" fill="#2f9a5b" stroke="#0003"/><circle cx="23.0" cy="42.0" r="4" fill="#2f9a5b" stroke="#0003"/><circle cx="42" cy="42" r="5" fill="#8f5e2a" opacity=".6"/></svg><span><h2>DOG</h2><span class="info" id="i-dog">Partien, Teams und ewige Statistik</span></span><span class="go" aria-hidden="true">›</span></a>
   <a class="tile sky" href="skyjo.html"><svg class="art" viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-32 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#2b3990" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">-2</text></g><g transform="rotate(-16 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#4fb3d9" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#13324a">0</text></g><g transform="rotate(0 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#3fa34d" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">4</text></g><g transform="rotate(16 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#f2c230" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#3a2a00">7</text></g><g transform="rotate(32 42 80)"><rect x="30" y="14" width="24" height="36" rx="4" fill="#d9443a" stroke="#fff" stroke-width="1.6"/><ellipse cx="42" cy="34" rx="8" ry="11" fill="#ffffff2e"/><text x="42" y="27" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">12</text></g></svg><span><h2>Skyjo</h2><span class="info" id="i-sky">2 bis 6 Spieler, Runden bis 100</span></span><span class="go" aria-hidden="true">›</span></a>
@@ -90,7 +109,9 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
     <div class="btns"><label class="b" for="bkFile">Datei wählen</label><input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden></div>
     <details id="bkDet"><summary>oder Text einfügen</summary><textarea id="bkText" placeholder="Text mit SPIELE1:, DOKO1:, DOG1:, SKYJO1:, EVERDELL1: oder DOMINION1: hier einfügen" aria-label="Sicherungstext"></textarea><div class="btns"><button class="b" id="bkRead">Prüfen</button></div></details>
     <div id="bkPreview"></div>
-    <h3>Cloud-Sicherung (OpenCloud)</h3>
+    <h3>Frühere Stände</h3>
+    <div id="snapBox"></div>
+    <h3>Cloud (OpenCloud)</h3>
     <div id="clStatus" class="status"></div>
     <div class="btns" id="clBtns"></div>
     <div id="clList"></div>
@@ -107,9 +128,12 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
         <input id="clUser" type="text" autocomplete="off" placeholder="leer lassen beim Freigabe-Link">
         <label for="clPass">Passwort <span class="opt">(Link-Passwort oder App-Passwort)</span></label>
         <input id="clPass" type="password" autocomplete="new-password">
-        <label for="clDevice">Name dieses Handys</label>
+        <label class="chk"><input id="clSync" type="checkbox" checked> <span><b>Gemeinsamer Block:</b> mit allen Handys abgleichen. Beim Öffnen und nach jeder Änderung holt die App den neuesten Stand, führt ihn mit dem eigenen zusammen und lädt das Ergebnis hoch.</span></label>
+        <label for="clBlock">Name des gemeinsamen Blocks</label>
+        <input id="clBlock" type="text" autocomplete="off" placeholder="z. B. familie" maxlength="30">
+        <label class="chk"><input id="clAuto" type="checkbox"> <span>Zusätzlich eine eigene Sicherungsdatei dieses Handys hochladen (beim Öffnen der Startseite, wenn sich etwas geändert hat)</span></label>
+        <label for="clDevice">Name dieses Handys <span class="opt">(nur für die eigene Datei)</span></label>
         <input id="clDevice" type="text" autocomplete="off" placeholder="z. B. papa" maxlength="30">
-        <label class="chk"><input id="clAuto" type="checkbox"> Automatisch hochladen, wenn sich seit der letzten Cloud-Sicherung etwas geändert hat (beim Öffnen der Startseite)</label>
         <div class="btns"><button class="b primary" type="submit">Speichern</button><button class="b" type="button" id="clTest">Verbindung testen</button><button class="b danger" type="button" id="clRemove">Einstellungen löschen</button></div>
         <p class="note" id="clMsg"></p>
       </form>
@@ -118,12 +142,13 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
         <label class="chk"><input id="qrWithPass" type="checkbox" checked> Passwort im QR-Code mitgeben</label>
         <div class="btns"><button class="b primary" type="button" id="qrShow">QR-Code anzeigen</button><button class="b" type="button" id="qrCopy">Einrichtungslink kopieren</button></div>
         <div id="qrOut"></div>
-        <p class="note">Auf dem anderen Handy: Spieleabend öffnen › Einrichten › „Per QR-Code einrichten“. Oder den Code mit der normalen Kamera scannen; dann im selben Browser öffnen, in dem der Spieleabend installiert ist. Der Handy-Name wird nicht übernommen, den trägt jedes Handy selbst ein. Mit Passwort ist der QR-Code ein Schlüssel zu eurem Sicherungsordner: nur den eigenen Leuten zeigen.</p>
+        <p class="note">Auf dem anderen Handy: im richtigen Profil Spieleabend öffnen › Einrichten › „Per QR-Code einrichten“. Oder den Code mit der normalen Kamera scannen; dann im selben Browser öffnen, in dem der Spieleabend installiert ist. Der Handy-Name wird nicht übernommen, den trägt jedes Handy selbst ein. Mit Passwort ist der QR-Code ein Schlüssel zu eurem Sicherungsordner: nur den eigenen Leuten zeigen.</p>
       </div>
       <div class="note howto"><b>So richtest du es in OpenCloud ein</b>
         <ol><li>In OpenCloud einen Ordner anlegen, z. B. „Spieleabend“.</li>
         <li>Den Ordner teilen › öffentlichen Link erstellen › Berechtigung <b>Bearbeiten</b> (Hochladen und Ändern). Ein Passwort ist empfehlenswert.</li>
-        <li>Den Link und das Passwort hier eintragen und jedem Handy einen eigenen Namen geben. Jedes Handy legt seine eigene Datei <code>spieleabend-name.json</code> an; so überschreibt niemand die Sicherung eines anderen.</li>
+        <li>Link und Passwort hier eintragen, „Gemeinsamer Block“ angehakt lassen, speichern. Alle Handys mit demselben Blocknamen teilen sich die Datei <code>spieleabend-block-name.json</code>. Weitere Handys am schnellsten per QR-Code einrichten.</li>
+        <li>OpenCloud legt bei jeder Änderung eine Version der Datei an. Ältere Fassungen findest du in der Weboberfläche in den Dateidetails unter „Versionen“.</li>
         <li>Auf dem Server muss die App-Adresse <code id="clOrigin"></code> als erlaubter Ursprung für Web-Anfragen eingetragen sein (CORS). Ohne diese Freigabe blockiert der Browser die Verbindung.</li></ol>
         Statt eines Links geht auch jede andere WebDAV-Ordner-Adresse mit Benutzer und App-Passwort. Link und Passwort bleiben nur auf diesem Handy gespeichert und stehen in keiner Sicherungsdatei.</div>
     </details>
@@ -134,7 +159,8 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
 <script src="backup.js"></script>
 <script>
 {
-const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const B=window.Backup;
+const get=k=>{try{return JSON.parse(localStorage.getItem(B.key(k))||'null')}catch(e){return null}};
 const set=(id,t)=>{if(t)document.getElementById(id).textContent=t};
 const n=(x,one,many)=>x+' '+(x===1?one:many);
 function refresh(){
@@ -153,22 +179,21 @@ if(o&&Array.isArray(o.games)&&o.games.length&&!o.example){const last=o.games.map
 refresh();
 const inFrame=(()=>{try{return self!==top}catch(e){return true}})();
 /* ---------- Gemeinsame Sicherung (Logik in backup.js) ---------- */
-const B=window.Backup,$=i=>document.getElementById(i);
+const $=i=>document.getElementById(i);
 const LAST='spieleabend.lastBackup',UNDO='spieleabend.undo';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ls={get(k){try{return localStorage.getItem(B.key(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(B.key(k),v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(B.key(k))}catch(e){}}};
 const fmt=iso=>iso?new Date(iso).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'unbekannt';
 function toast(t){if(!t)return;const T=$('toast');T.textContent=t;T.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>T.hidden=true,3000)}
 const fingerprint=()=>B.IDS.map(id=>{const d=B.read(id);return d&&!d.example?JSON.stringify(d).length:0}).join(',');
 function status(){
   const parts=B.IDS.map(id=>{const d=B.read(id);return esc(B.GAMES[id].name)+' '+(d&&!d.example?esc(B.count(id,d)):'keine Daten')});
   const any=B.IDS.some(id=>{const d=B.read(id);return d&&!d.example});
-  let last=null,u=null;try{last=JSON.parse(ls.get(LAST)||'null');u=JSON.parse(ls.get(UNDO)||'null')}catch(e){}
+  let last=null;try{last=JSON.parse(ls.get(LAST)||'null')}catch(e){}
   let t=`<b>Auf diesem Handy:</b> ${parts.join(' · ')}<br>`;
   if(!any)t+='Noch nichts zu sichern.';
   else if(!last)t+='<span class="warn">Noch keine Sicherung erstellt.</span>';
   else{const days=Math.floor((Date.now()-new Date(last.at))/864e5);t+=`Letzte Sicherung: ${esc(fmt(last.at))}`+(last.fp!==fingerprint()?' · <span class="warn">seitdem geändert</span>':days>=14?` · <span class="warn">${days} Tage her</span>`:' · aktuell')}
-  if(u)t+=`<br><button class="b" id="bkUndo" style="margin-top:8px">Stand vor dem Einspielen (${esc(fmt(u.at))}) zurückholen</button>`;
   $('bkStatus').innerHTML=t;
 }
 function mark(){ls.set(LAST,JSON.stringify({at:new Date().toISOString(),fp:fingerprint()}));status()}
@@ -178,17 +203,20 @@ function preview(b){
   const rows=B.IDS.map(id=>{const cur=B.read(id);return `<tr><td>${esc(B.GAMES[id].name)}</td><td>${b.data[id]?esc(B.count(id,b.data[id])):'–'}</td><td>${cur&&!cur.example?esc(B.count(id,cur)):'–'}</td></tr>`}).join('');
   $('bkPreview').innerHTML=`<div class="prev"><b>Sicherung${b.created?' vom '+esc(fmt(b.created)):''}</b>
     <table><tr><td></td><td><b>Sicherung</b></td><td><b>dieses Handy</b></td></tr>${rows}</table>
-    <p class="note"><b>Zusammenführen</b> ergänzt fehlende Spiele und Spieler und übernimmt neuere Änderungen; hier gespeicherte Spiele bleiben. <b>Ersetzen</b> überschreibt jedes Spiel, das in der Sicherung steht, komplett (für ein neues Handy). Spiele mit „–“ bleiben in beiden Fällen unverändert. Der bisherige Stand wird vorher zurückgelegt.</p>
+    <p class="note"><b>Zusammenführen</b> ergänzt fehlende Spiele und Spieler und übernimmt neuere Änderungen; hier gespeicherte Spiele bleiben. <b>Ersetzen</b> überschreibt jedes Spiel, das in der Sicherung steht, komplett (für ein neues Handy). Spiele mit „–“ bleiben in beiden Fällen unverändert. Der bisherige Stand wird vorher unter „Frühere Stände“ zurückgelegt.${B.cloud.get()?.sync?' Mit gemeinsamem Block: Zusammenführen wird an alle weitergegeben; Ersetzen macht diesen Stand zum neuen gemeinsamen Block.':''}</p>
     <div class="btns"><button class="b primary" id="bkMerge">Zusammenführen</button><button class="b danger" id="bkReplace">Ersetzen</button><button class="b" id="bkCancel">Abbrechen</button></div></div>`;
   $('bkPreview').scrollIntoView({block:'nearest'});
 }
 function apply(mode){
-  const snap={at:new Date().toISOString(),data:{}};for(const id of B.IDS)snap.data[id]=B.read(id);ls.set(UNDO,JSON.stringify(snap));
+  B.snapshot(mode==='merge'?'vor dem Zusammenführen':'vor dem Ersetzen');
   const msgs=[];let ok=true;
   for(const id of B.IDS){const inc=pending.data[id];if(!inc)continue;const r=mode==='merge'?B.merge(id,B.read(id),inc):B.replace(id,inc);ok=B.write(id,r.data)&&ok;msgs.push(r.msg)}
   pending=null;cloudStatus();$('bkPreview').innerHTML=ok?`<p class="note">${msgs.map(esc).join('<br>')}</p>`:'<p class="warnt">Speichern fehlgeschlagen. Ist der Speicher voll?</p>';
-  $('bkText').value='';status();refresh();toast(ok?'Sicherung eingespielt':'');
+  $('bkText').value='';status();refresh();snaps();toast(ok?'Sicherung eingespielt':'');
+  if(ok)afterLocalChange(mode==='replace');
 }
+async function afterLocalChange(force){const c=B.cloud.get();if(!c||!c.sync)return;
+  try{if(force){await B.cloud.push(c);B.lsSet('spieleabend.syncLast',{at:new Date().toISOString(),ok:true,msg:'Als gemeinsamer Block hochgeladen.'});toast('Als gemeinsamer Block hochgeladen')}else await B.runSync('einspielen')}catch(err){toast(err.message)}cloudStatus()}
 document.addEventListener('click',async e=>{
   const id=e.target.closest('button')?.id;if(!id)return;
   if(id==='bkShare'){const f=B.allFile();if(!Object.keys(f.data).length){toast('Noch keine Spiele zum Sichern');return}const r=await B.saveFile('spieleabend-sicherung-'+B.stamp()+'.json',f);if(r.ok)mark();toast(r.msg)}
@@ -198,7 +226,6 @@ document.addEventListener('click',async e=>{
   if(id==='bkMerge'&&pending)apply('merge');
   if(id==='bkReplace'&&pending)apply('replace');
   if(id==='bkCancel'){pending=null;$('bkPreview').innerHTML=''}
-  if(id==='bkUndo'){let u=null;try{u=JSON.parse(ls.get(UNDO)||'null')}catch(err){}if(!u)return;for(const g of B.IDS)B.write(g,u.data[g]);ls.del(UNDO);status();refresh();toast('Vorheriger Stand zurückgeholt')}
 });
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{preview(await B.parse(await f.text()))}catch(err){$('bkPreview').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}e.target.value=''});
 /* ---------- Cloud ---------- */
@@ -206,22 +233,28 @@ const CLAST='spieleabend.cloudLast';
 function cloudStatus(){
   const c=B.cloud.get();let last=null;try{last=JSON.parse(ls.get(CLAST)||'null')}catch(e){}
   $('clOrigin').textContent=location.origin.startsWith('http')?location.origin:'https://surfer2010.github.io';
-  if(!c){$('clStatus').innerHTML='Noch nicht eingerichtet. Unter „Einrichten“ den Freigabe-Link eines OpenCloud-Ordners eintragen.';$('clBtns').innerHTML='';return}
-  let kind='';try{kind=B.cloud.resolve(c).kind}catch(e){}
-  $('clStatus').innerHTML=`Eingerichtet (${esc(kind)}) · Datei <code>${esc(B.cloud.fileName(c))}</code>${c.auto?' · automatisch':''}<br>`+(last?`Zuletzt hochgeladen: ${esc(fmt(last.at))}`+(last.fp!==fingerprint()?' · <span class="warn">seitdem geändert</span>':' · aktuell'):'<span class="warn">Noch nicht hochgeladen.</span>');
-  $('clBtns').innerHTML='<button class="b primary" id="clUp">In die Cloud hochladen</button><button class="b" id="clDown">Aus der Cloud laden</button>';
+  if(!c){$('clStatus').innerHTML='Noch nicht eingerichtet. Unter „Einrichten“ den Freigabe-Link eines OpenCloud-Ordners eintragen oder per QR-Code einrichten.';$('clBtns').innerHTML='';return}
+  let t='';
+  if(c.sync){const st=B.syncState();t+=`<b>Gemeinsamer Block</b> <code>${esc(B.cloud.syncName(c))}</code><br>`+(st?(st.ok?`Abgeglichen ${esc(fmt(st.at))}: ${esc(st.msg)}`:`<span class="warn">Abgleich fehlgeschlagen (${esc(fmt(st.at))}): ${esc(st.msg)}</span>`):'Noch nicht abgeglichen.')}
+  if(c.auto)t+=`${t?'<br>':''}Eigene Datei <code>${esc(B.cloud.fileName(c))}</code>: `+(last?`zuletzt ${esc(fmt(last.at))}`+(last.fp!==fingerprint()?' · <span class="warn">seitdem geändert</span>':' · aktuell'):'<span class="warn">noch nicht hochgeladen</span>');
+  if(!c.sync&&!c.auto)t='Eingerichtet, aber weder gemeinsamer Block noch eigene Datei sind angehakt.';
+  $('clStatus').innerHTML=t;
+  $('clBtns').innerHTML=(c.sync?'<button class="b primary" id="clSyncNow">Jetzt abgleichen</button>':'')+'<button class="b" id="clUp">Eigene Datei hochladen</button><button class="b" id="clDown">Aus der Cloud laden</button>'+(c.sync?'<button class="b danger" id="clPush">Diesen Stand als gemeinsamen Block hochladen</button>':'');
 }
-function fillForm(){const c=B.cloud.get()||{};$('clUrl').value=c.url||'';$('clUser').value=c.user||'';$('clPass').value=c.pass||'';$('clDevice').value=c.device||'';$('clAuto').checked=!!c.auto}
-function readForm(){return {url:$('clUrl').value.trim(),user:$('clUser').value.trim(),pass:$('clPass').value,device:$('clDevice').value.trim()||'handy',auto:$('clAuto').checked}}
+function fillForm(){const c=B.cloud.get()||{sync:true};$('clUrl').value=c.url||'';$('clUser').value=c.user||'';$('clPass').value=c.pass||'';$('clDevice').value=c.device||'';$('clAuto').checked=!!c.auto;$('clSync').checked=c.sync!==false;$('clBlock').value=c.block||B.slug(B.profile().name)}
+function readForm(){return {url:$('clUrl').value.trim(),user:$('clUser').value.trim(),pass:$('clPass').value,device:$('clDevice').value.trim()||'handy',auto:$('clAuto').checked,sync:$('clSync').checked,block:$('clBlock').value.trim()||B.slug(B.profile().name)}}
 async function cloudUpload(silent){const c=B.cloud.get();if(!c)return;const f=B.allFile();if(!Object.keys(f.data).length){if(!silent)toast('Noch keine Spiele zum Sichern');return}
   try{const name=await B.cloud.upload(c,f);ls.set(CLAST,JSON.stringify({at:new Date().toISOString(),fp:fingerprint()}));cloudStatus();mark();toast((silent?'Automatisch ':'')+'in die Cloud gesichert: '+name)}
   catch(err){if(!silent)$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`;else toast('Cloud-Sicherung fehlgeschlagen')}}
-$('clForm').addEventListener('submit',e=>{e.preventDefault();const c=readForm();try{B.cloud.resolve(c)}catch(err){$('clMsg').textContent=err.message;return}B.cloud.set(c);$('clMsg').textContent='Gespeichert. Jetzt „Verbindung testen“.';cloudStatus()});
+$('clForm').addEventListener('submit',e=>{e.preventDefault();const c=readForm();try{B.cloud.resolve(c)}catch(err){$('clMsg').textContent=err.message;return}B.cloud.set(c);$('clMsg').textContent='Gespeichert.'+(c.sync?' Der erste Abgleich läuft …':' Jetzt „Verbindung testen“.');cloudStatus();if(c.sync)B.runSync('eingerichtet')});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.id;
   if(id==='clTest'){const c=readForm();$('clMsg').textContent='Teste …';try{$('clMsg').textContent=await B.cloud.test(c)}catch(err){$('clMsg').textContent=err.message}}
   if(id==='clRemove'){$('qrShareBox').hidden=true;$('qrOut').innerHTML='';B.cloud.set(null);ls.del(CLAST);fillForm();$('clMsg').textContent='Cloud-Einstellungen gelöscht.';$('clList').innerHTML='';cloudStatus()}
   if(id==='clUp')cloudUpload(false);
+  if(id==='clSyncNow'){$('clList').innerHTML='<p class="note">Gleiche ab …</p>';const r=await B.runSync('knopf');$('clList').innerHTML=r?.error?`<p class="warnt">${esc(r.error)}</p>`:'';cloudStatus();refresh();status();snaps();toast(r?.msg||'')}
+  if(id==='clPush'){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Wirklich? Überschreibt den gemeinsamen Block';return}
+    try{await B.cloud.push(B.cloud.get());B.lsSet('spieleabend.syncLast',{at:new Date().toISOString(),ok:true,msg:'Als gemeinsamer Block hochgeladen.'});toast('Als gemeinsamer Block hochgeladen')}catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}cloudStatus()}
   if(id==='clDown'){const c=B.cloud.get();$('clList').innerHTML='<p class="note">Lade Liste …</p>';
     try{const files=await B.cloud.list(c);$('clList').innerHTML=files.length?`<p class="note">Welche Sicherung einspielen? Danach wählst du Zusammenführen oder Ersetzen.</p><div class="flist">${files.map(f=>`<button data-file="${esc(f.name)}"><span>${esc(f.name)}${f.name===B.cloud.fileName(c)?' <small>(dieses Handy)</small>':''}</span><small>${f.modified?esc(fmt(f.modified)):''}</small></button>`).join('')}</div>`:'<p class="note">Im Ordner liegt noch keine Sicherung.</p>'}
     catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
@@ -233,13 +266,13 @@ document.addEventListener('click',async e=>{
 const QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 const b64u=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return decodeURIComponent(escape(atob(t)))};
-function setupLink(withPass){const c=B.cloud.get();if(!c)return null;const o={u:c.url,us:c.user||'',a:!!c.auto};if(withPass)o.p=c.pass||'';
+function setupLink(withPass){const c=B.cloud.get();if(!c)return null;const o={u:c.url,us:c.user||'',a:!!c.auto,s:c.sync!==false,b:c.block||''};if(withPass)o.p=c.pass||'';
   const base=location.href.split('#')[0].replace(/[^/]*$/,'')+'index.html';return base+'#cloud=SPCLOUD1.'+b64u(JSON.stringify(o))}
 function parseSetup(text){const m=String(text||'').match(/SPCLOUD1\.([A-Za-z0-9_-]+)/);if(!m)throw new Error('Das ist kein Einrichtungscode für die Cloud-Sicherung.');
   const o=JSON.parse(unb64u(m[1]));if(!o.u)throw new Error('Der Code enthält keine Adresse.');return o}
-function applySetup(o){const prev=B.cloud.get()||{};$('clUrl').value=o.u;$('clUser').value=o.us||'';$('clPass').value=o.p??(prev.pass||'');$('clAuto').checked=!!o.a;
+function applySetup(o){const prev=B.cloud.get()||{};$('clUrl').value=o.u;$('clUser').value=o.us||'';$('clPass').value=o.p??(prev.pass||'');$('clAuto').checked=!!o.a;$('clSync').checked=o.s!==false;if(o.b)$('clBlock').value=o.b;
   if(!$('clDevice').value)$('clDevice').value=prev.device||'';$('clSetup').open=true;
-  $('qrMsg').innerHTML='<b>Einstellungen übernommen.</b> '+(o.p===undefined?'Das Passwort war nicht im Code: bitte eintragen. ':'')+'Noch einen Namen für dieses Handy eintragen, dann „Speichern“ und „Verbindung testen“.';
+  $('qrMsg').innerHTML='<b>Einstellungen für Profil „'+esc(B.profile().name)+'“ übernommen.</b> '+(o.p===undefined?'Das Passwort war nicht im Code: bitte eintragen. ':'')+'Jetzt „Speichern“ tippen; danach gleicht die App den gemeinsamen Block ab.';
   $('clDevice').focus();$('clSetup').scrollIntoView({block:'start'})}
 function loadScript(src){return new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('QR-Bibliothek konnte nicht geladen werden (keine Internetverbindung?). Den Einrichtungslink kopieren und per WhatsApp schicken geht trotzdem.'));document.head.append(sc)})}
 let camStream=null,camTimer=null;
@@ -268,9 +301,64 @@ $('clForm').addEventListener('submit',()=>{$('qrShareBox').hidden=!B.cloud.get()
 function fromHash(){if(!location.hash.startsWith('#cloud='))return;try{applySetup(parseSetup(location.hash))}catch(err){$('qrMsg').textContent=err.message;$('clSetup').open=true}
   history.replaceState(null,'',location.pathname+location.search)}
 fromHash();addEventListener('hashchange',fromHash);
+/* ---------- Frühere Stände ---------- */
+function snaps(){const l=B.snapshots();$('snapBox').innerHTML=l.length?`<p class="note">Die App legt vor jedem Einspielen und vor jedem Abgleich, der etwas ändert, den bisherigen Stand zurück (die letzten 6, nur auf diesem Handy).</p>`+l.map((x,i)=>`<div class="snap"><span>${esc(fmt(x.at))}<br><small class="note">${esc(x.reason)} · ${B.IDS.filter(id=>x.data[id]).map(id=>esc(B.GAMES[id].name)+' '+x.data[id][B.GAMES[id].list].length).join(', ')}</small></span><button class="b" data-snap="${i}">Zurückholen</button></div>`).join(''):'<p class="note">Noch keine früheren Stände. Sie entstehen automatisch vor jedem Einspielen und Abgleich.</p>'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-snap]');if(!b)return;
+  if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=B.cloud.get()?.sync?'Zurückholen und für alle übernehmen?':'Wirklich zurückholen?';return}
+  B.restoreSnapshot(+b.dataset.snap);refresh();status();snaps();toast('Früherer Stand zurückgeholt');afterLocalChange(true)});
+snaps();
+/* ---------- Abgleich-Ereignisse ---------- */
+addEventListener('spieleabend:sync',e=>{refresh();status();cloudStatus();snaps();if(e.detail?.pulled)toast('Neuer Stand aus dem gemeinsamen Block')});
+/* ---------- Profile ---------- */
+let profOpen=false,profEdit=null;
+function renderProf(){
+  const P=B.profiles(),cur=B.profile(),many=P.list.length>1;
+  if(many)$('hdr').style.background=cur.color;
+  let h=`<div class="prow"><span class="pcur"><span class="pdot" style="background:${esc(cur.color)}"></span>Profil: ${esc(cur.name)}</span><button class="b" id="pToggle">${profOpen?'Schließen':(many?'Wechseln / verwalten':'Profile')}</button></div>`;
+  if(profOpen){
+    h+=`<div class="plist">${P.list.map(p=>`<button class="pbtn${p.id===cur.id?' on':''}" style="--pc:${esc(p.color)}" data-prof="${esc(p.id)}">${esc(p.name)}</button>`).join('')}<button class="b" id="pNew">+ Neues Profil</button></div>
+      <p class="note">Jedes Profil hat eigene Spiele, Spieler, Sicherungen und einen eigenen Cloud-Block. Name, Farbe und Anzeige gelten nur auf diesem Handy.</p>`;
+    const e=profEdit||{...cur};profEdit=e;
+    h+=`<div class="pform"><b>${e.id?'Profil „'+esc(cur.name)+'“ bearbeiten':'Neues Profil'}</b>
+      <label class="note" for="pName">Name</label><input type="text" id="pName" maxlength="24" value="${esc(e.name||'')}" placeholder="z. B. Skatrunde">
+      <span class="note">Farbe</span><div class="sw">${B.PCOLORS.map(c=>`<button type="button" class="${e.color===c?'on':''}" style="background:${c}" data-col="${c}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" id="pColor" value="${esc(e.color||B.PCOLORS[0])}" aria-label="Eigene Farbe wählen"></div>
+      <span class="note">So erkennst du das Profil in der App</span>
+      <div class="styles">${B.STYLES.map(([k,l])=>`<button type="button" class="stl${(e.style||'streifen')===k?' on':''}" data-stl="${k}"><span class="mini"><i style="background:${esc(e.color)}"></i>${k==='rahmen'?`<b style="box-shadow:inset 0 0 0 3px ${esc(e.color)}"></b>`:''}${k==='getoent'?`<b style="background:${esc(e.color)};opacity:.14"></b>`:''}</span>${l}</button>`).join('')}</div>
+      <p class="note">Immer: farbiger Streifen oben, Namensschild in der Kopfzeile und Statusleiste in der Profilfarbe. „Rahmen“ zieht zusätzlich einen Rand um den Bildschirm, „Getönt“ färbt den Hintergrund leicht ein. Sichtbar, sobald es mehr als ein Profil gibt.</p>
+      <div class="btns"><button class="b primary" id="pSave">${e.id?'Speichern':'Anlegen und wechseln'}</button>${!e.id?'<button class="b" id="pCancel">Abbrechen</button>':''}${e.id&&e.id!=='default'?`<button class="b danger" id="pDel">${profEdit.del?'Wirklich löschen? Alle Spiele dieses Profils gehen auf diesem Handy verloren':'Profil löschen'}</button>`:''}</div></div>`;
+  }
+  $('profBox').innerHTML=h;
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.closest('#profBox'))return;
+  const P=B.profiles();
+  if(t.id==='pToggle'){profOpen=!profOpen;profEdit=null;renderProf();return}
+  if(t.dataset.prof){if(t.dataset.prof!==P.active){P.active=t.dataset.prof;B.saveProfiles(P);location.reload()}return}
+  if(t.id==='pNew'){profEdit={name:'',color:B.PCOLORS[P.list.length%B.PCOLORS.length],style:'streifen'};renderProf();$('pName').focus();return}
+  if(t.id==='pCancel'){profEdit=null;renderProf();return}
+  if(t.dataset.col){profEdit.name=$('pName').value;profEdit.color=t.dataset.col;renderProf();return}
+  if(t.dataset.stl){profEdit.name=$('pName').value;profEdit.style=t.dataset.stl;renderProf();return}
+  if(t.id==='pSave'){const name=$('pName').value.trim();if(!name){toast('Bitte einen Namen eingeben');return}
+    if(P.list.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==profEdit.id)){toast('Diesen Namen gibt es schon');return}
+    if(profEdit.id){Object.assign(P.list.find(p=>p.id===profEdit.id),{name,color:profEdit.color,style:profEdit.style||'streifen'})}
+    else{const id=Date.now().toString(36);P.list.push({id,name,color:profEdit.color,style:profEdit.style||'streifen'});P.active=id}
+    B.saveProfiles(P);location.reload();return}
+  if(t.id==='pDel'){if(!profEdit.del){profEdit.del=true;renderProf();return}
+    const id=profEdit.id;for(const k of B.profileKeys(id))try{localStorage.removeItem(k)}catch(err){}
+    P.list=P.list.filter(p=>p.id!==id);P.active=P.list[0].id;B.saveProfiles(P);location.reload()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='pColor'&&profEdit){profEdit.name=$('pName').value;profEdit.color=e.target.value;const y=scrollY;renderProf();scrollTo(0,y)}});
+renderProf();
+/* ---------- Update ---------- */
+async function updCheck(manual){
+  try{const u=await B.checkUpdate();
+    if(u.newer){$('updBanner').hidden=false;$('updBanner').innerHTML=`<span><b>Version ${esc(u.online)} ist verfügbar.</b> Deine Spiele bleiben erhalten.</span><button class="b primary" id="updNow">Jetzt aktualisieren</button>`;if(manual)$('updMsg').textContent=''}
+    else if(manual)$('updMsg').textContent='Aktuell (online: '+u.online+').'}
+  catch(err){if(manual)$('updMsg').textContent=B.inFrame?'In der Vorschau nicht möglich.':'Prüfen nicht möglich: '+err.message}}
+document.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='updCheck'){$('updMsg').textContent='Prüfe …';updCheck(true)}if(id==='updNow'){e.target.textContent='Aktualisiere …';B.doUpdate()}});
+if(!B.inFrame)updCheck(false);
 (()=>{const c=B.cloud.get();if(!c||!c.auto||B.inFrame)return;let last=null;try{last=JSON.parse(ls.get(CLAST)||'null')}catch(e){}if(!last||last.fp!==fingerprint())cloudUpload(true)})();
 /* ---------- Version ---------- */
-$('ver').innerHTML=`Spieleabend ${esc(B.VERSION)} · Stand ${esc(B.VERSION_DATE.split('-').reverse().join('.'))}<details><summary>Neu in dieser Version</summary><ul>${B.CHANGES.map(([v,t])=>`<li><b>${esc(v)}</b>: ${esc(t)}</li>`).join('')}</ul></details>`;
+$('ver').innerHTML=`Spieleabend ${esc(B.VERSION)} · Stand ${esc(B.VERSION_DATE.split('-').reverse().join('.'))} · <button class="b" id="updCheck" style="min-height:32px;padding:4px 12px;font-size:.82rem">Nach Update suchen</button> <span id="updMsg"></span><details><summary>Neu in dieser Version</summary><ul>${B.CHANGES.map(([v,t])=>`<li><b>${esc(v)}</b>: ${esc(t)}</li>`).join('')}</ul></details>`;
 if(B.inFrame)$('bkHint').textContent='In dieser Vorschau geht nur „Als Text kopieren“. In der installierten App öffnet „Als Datei speichern“ das Teilen-Menü (Drive, Dateien, OpenCloud, WhatsApp).';
 status();
 if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

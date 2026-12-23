@@ -1,4 +1,4 @@
-Spieleabend 2.3.0 – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
+Spieleabend 2.4.0 – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
 
 Installieren
 1. Alle Dateien dieses Ordners zusammen auf den Webserver (HTTPS) legen.
@@ -21,3 +21,12 @@ Cloud-Sicherung (OpenCloud)
 - Alternativ jede WebDAV-Ordner-Adresse mit Benutzer und App-Passwort.
 
 Version: unten auf der Startseite, mit Liste der Neuerungen.
+
+Ab 2.4.0
+- Profile: Startseite oben > Profile. Jedes Profil hat eigene Spiele, Sicherungen
+  und eigenen Cloud-Block; Farbe und Anzeige sind pro Handy frei wählbar.
+- Gemeinsamer Block: alle Handys mit demselben Link und Blocknamen gleichen sich ab.
+  Für den Schutz vor gleichzeitigem Speichern sollte der Server zusätzlich die
+  Kopfzeilen If-Match und If-None-Match erlauben (CORS); ohne geht es auch.
+- Update: unten auf der Startseite "Nach Update suchen". Wichtig: version.json
+  immer mit hochladen.

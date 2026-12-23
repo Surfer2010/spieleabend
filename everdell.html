@@ -96,6 +96,7 @@ nav.tabs .in{display:flex;width:100%;max-width:760px}
 nav.tabs button{flex:1;min-width:0;border:0;background:none;padding:10px 2px 12px;font-size:.75rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .ic{font-size:1.15rem;line-height:1}
 nav.tabs button[aria-current=true]{color:var(--acc)}
+nav.tabs button.add .ic{background:var(--acc);color:var(--sheet);border-radius:12px;width:40px;height:30px;display:grid;place-items:center;font-size:1.4rem}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:999px;z-index:40;font-weight:700;font-size:.9rem;max-width:90vw}
 </style>
 </head>
@@ -107,9 +108,10 @@ nav.tabs button[aria-current=true]{color:var(--acc)}
 </div></header>
 <main id="main"></main>
 <nav class="tabs" aria-label="Bereiche"><div class="in">
-  <button data-tab="wertung"><span class="ic">✎</span>Wertung</button>
+  <button data-tab="wertung"><span class="ic">≡</span>Stand</button>
   <button data-tab="verlauf"><span class="ic">▤</span>Verlauf</button>
-  <button data-tab="statistik"><span class="ic">◉</span>Statistik</button>
+  <button class="add" data-act="newGame"><span class="ic">+</span>Partie</button>
+  <button data-tab="statistik"><span class="ic">⚖</span>Auswertung</button>
   <button data-tab="teilen"><span class="ic">⇄</span>Teilen</button>
 </div></nav>
 <div id="toast" class="toast" hidden></div>
@@ -194,7 +196,7 @@ function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
 /* ---------- Wertungsblock ---------- */
 function vWertung(){
   if(state.view){const g=db.games.find(x=>x.id===state.view);if(g)return vResult(g);state.view=null}
-  if(!state.form)state.form=newForm();
+  if(!state.form){const last=sortedGames().pop();if(last)return vResult(last);state.form=newForm()}
   const f=state.form,cats=f.id?gameCats(f):activeCats();
   const chips=db.players.map(p=>{const i=f.players.indexOf(p.id);return `<button class="chip${i>=0?' on':''}" data-act="tp" data-id="${p.id}" aria-pressed="${i>=0}">${i>=0?`<span class="ord">${i+1}.</span>`:`<span class="dot" style="background:${pColor(p.id)}"></span>`}${h(p.name)}</button>`}).join('');
   const head=`<tr><th>Wertung</th>${f.players.map(id=>`<th title="${h(pName(id))}"><span class="dot" style="background:${pColor(id)}"></span> ${h(pName(id))}</th>`).join('')}</tr>`;
@@ -205,7 +207,7 @@ function vWertung(){
     <div class="row"><input type="text" id="newPlayer" placeholder="Neuer Spieler" style="flex:1" aria-label="Neuer Spieler"><button class="btn small" data-act="addPlayer">Anlegen</button></div>${window.Backup.knownChips('everdell',db.players)}</section>
     ${f.players.length?`<section class="sheet scroll"><table class="pad-t"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></section>
     <div id="tieBox"></div>
-    <section class="row">${f.id?(state.confirm==='del'?`<span class="warn">Partie löschen?</span><button class="btn danger" data-act="delGame">Ja</button><button class="btn" data-act="noConfirm">Nein</button>`:'<button class="btn danger" data-act="askDel">Löschen</button>'):''}<span style="flex:1"></span>${f.id?'<button class="btn" data-act="cancelForm">Abbrechen</button>':''}<button class="btn primary" data-act="saveGame" id="saveGame">Partie speichern</button></section>`:'<p class="help">Spieler antippen, dann erscheint der Wertungsblock.</p>'}
+    <section class="row">${f.id?(state.confirm==='del'?`<span class="warn">Partie löschen?</span><button class="btn danger" data-act="delGame">Ja</button><button class="btn" data-act="noConfirm">Nein</button>`:'<button class="btn danger" data-act="askDel">Löschen</button>'):''}<span style="flex:1"></span>${db.games.length?'<button class="btn" data-act="cancelForm">Abbrechen</button>':''}<button class="btn primary" data-act="saveGame" id="saveGame">Partie speichern</button></section>`:'<p class="help">Spieler antippen, dann erscheint der Wertungsblock.</p>'}
     <details class="sheet pad"><summary class="label" style="cursor:pointer">Erweiterungen</summary><div class="stack" style="margin-top:10px">
       <label class="row"><input type="checkbox" id="r-pearlbrook" ${db.rules.pearlbrook?'checked':''}> Pearlbrook: Perlen (je 2 Punkte), Wunder, Schmuckstücke</label>
       <label class="row"><input type="checkbox" id="r-other" ${db.rules.other?'checked':''}> Zeile „Weitere Punkte“ für andere Erweiterungen</label></div></details>`;
@@ -307,7 +309,7 @@ document.addEventListener('click',async ev=>{
       const i=db.games.findIndex(x=>x.id===g.id);if(i>=0)db.games[i]=g;else db.games.push(g);save();state.form=null;state.view=g.id;state.confirm=null;render();window.scrollTo(0,0);toast('Partie gespeichert');break}
     case 'open':state.view=t.dataset.id;state.tab='wertung';render();window.scrollTo(0,0);break;
     case 'edit':{const g=db.games.find(x=>x.id===t.dataset.id);state.form=newForm(g);state.view=null;state.confirm=null;render();window.scrollTo(0,0);break}
-    case 'newGame':state.form=newForm();state.view=null;render();window.scrollTo(0,0);break;
+    case 'newGame':state.form=newForm();state.view=null;state.tab='wertung';state.confirm=null;render();window.scrollTo(0,0);break;
     case 'cancelForm':state.view=f.id;state.form=null;state.confirm=null;render();break;
     case 'askDel':state.confirm='del';keepScroll(render);break;
     case 'delGame':db.games=db.games.filter(x=>x.id!==f.id);db.deleted.push(f.id);save();state.form=null;state.confirm=null;state.tab='verlauf';render();toast('Partie gelöscht');break;

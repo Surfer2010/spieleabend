@@ -6,8 +6,9 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.4.0', VERSION_DATE = '2026-12-23';
+  const VERSION = '2.5.0', VERSION_DATE = '2026-12-23';
   const CHANGES = [
+    ['2.5.0', 'Einheitliche Menüführung: alle Spiele mit Stand · Verlauf · + · Auswertung · Teilen. DOG komplett im neuen Stil, mit Spieler-Auswertung, Serien und Partnerbilanz.'],
     ['2.4.0', 'Profile mit eigener Farbe und eigener Sicherung. Gemeinsamer Familien-Block in der Cloud, den alle Handys automatisch abgleichen. Frühere Stände zurückholen. Update-Knopf.'],
     ['2.3.0', 'Cloud-Sicherung per QR-Code auf weiteren Handys einrichten.'],
     ['2.2.0', 'Skyjo: mehrere Spiele gleichzeitig offen und später fortsetzbar, vorzeitig beenden, Statistik zählt auch Runden offener Spiele.'],

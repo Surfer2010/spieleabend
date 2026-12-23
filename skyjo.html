@@ -103,6 +103,7 @@ nav.tabs .in{display:flex;width:100%;max-width:760px}
 nav.tabs button{flex:1;min-width:0;border:0;background:none;padding:10px 2px 12px;font-size:.75rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .ic{font-size:1.15rem;line-height:1}
 nav.tabs button[aria-current=true]{color:var(--acc)}
+nav.tabs button.add .ic{background:var(--acc);color:var(--sheet);border-radius:12px;width:40px;height:30px;display:grid;place-items:center;font-size:1.4rem}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:999px;z-index:40;font-weight:700;font-size:.9rem;max-width:90vw}
 .warn{color:var(--neg);font-weight:700;font-size:.9rem}
 details summary{cursor:pointer;font-weight:700}
@@ -116,9 +117,10 @@ details summary{cursor:pointer;font-weight:700}
 </div></header>
 <main id="main"></main>
 <nav class="tabs" aria-label="Bereiche"><div class="in">
-  <button data-tab="spiel"><span class="ic">▦</span>Spiel</button>
+  <button data-tab="spiel"><span class="ic">≡</span>Stand</button>
   <button data-tab="verlauf"><span class="ic">▤</span>Verlauf</button>
-  <button data-tab="statistik"><span class="ic">◉</span>Statistik</button>
+  <button class="add" data-act="plusRound"><span class="ic">+</span>Runde</button>
+  <button data-tab="statistik"><span class="ic">⚖</span>Auswertung</button>
   <button data-tab="teilen"><span class="ic">⇄</span>Teilen</button>
 </div></nav>
 <div id="toast" class="toast" hidden></div>
@@ -349,6 +351,8 @@ document.addEventListener('click',async ev=>{
   if(t.dataset.tab){state.tab=t.dataset.tab;state.confirm=null;state.gameId=null;render();window.scrollTo(0,0);return}
   const a=t.dataset.act,g=state.entry?db.games.find(x=>x.id===state.entry.gid):null;
   switch(a){
+    case 'plusRound':{const o=openGames();if(!o.length&&!state.setup){t.dataset.same='';}
+      if(o.length){state.tab='spiel';state.setup=null;if(!state.gameId||!o.some(x=>x.id===state.gameId))state.gameId=o[0].id;render();renderPrev();const en=document.getElementById('entry');if(en){en.scrollIntoView({block:'start'});en.querySelector('input')?.focus({preventScroll:true})}break}}
     case 'newGame':{const same=t.dataset.same?db.games.find(x=>x.id===t.dataset.same):null;const last=sortedGames().pop();
       state.setup={players:same?[...same.players]:last?[...last.players]:[],target:db.rules.target};state.tab='spiel';state.gameId=null;render();window.scrollTo(0,0);break}
     case 'sp':{const s=state.setup,i=s.players.indexOf(t.dataset.id);if(i>=0)s.players.splice(i,1);else if(s.players.length<6)s.players.push(t.dataset.id);else{toast('Höchstens 6 Spieler');break}keepScroll(render);break}

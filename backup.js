@@ -6,8 +6,10 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.1.0', VERSION_DATE = '2026-12-21';
+  const VERSION = '2.3.0', VERSION_DATE = '2026-12-23';
   const CHANGES = [
+    ['2.3.0', 'Cloud-Sicherung per QR-Code auf weiteren Handys einrichten.'],
+    ['2.2.0', 'Skyjo: mehrere Spiele gleichzeitig offen und später fortsetzbar, vorzeitig beenden, Statistik zählt auch Runden offener Spiele.'],
     ['2.1.0', 'Doppelkopf: Auswertung aller Soli nach Art und aller Hochzeiten. OpenCloud-Sicherung einrichtbar. Versionsnummer sichtbar.'],
     ['2.0.0', 'Spieleabend mit Doppelkopf, DOG, Skyjo, Everdell und Dominion. Sicherung je Spiel und gesamt, Namen aus anderen Spielen übernehmen.'],
   ];

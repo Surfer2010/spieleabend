@@ -57,6 +57,10 @@ textarea{width:100%;min-height:100px;margin-top:8px;border:1.5px solid var(--lin
 .cform label{font-weight:700;font-size:.9rem;margin-top:6px}.cform .opt{font-weight:400;color:var(--muted)}
 .cform input[type=url],.cform input[type=text],.cform input[type=password]{border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:10px;font:16px var(--f-body);width:100%}
 .cform .chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}.cform .chk input{margin-top:4px;flex:none}
+[hidden]{display:none!important}
+.qrbox{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+#qrVideo{width:100%;max-width:360px;border-radius:12px;background:#000;aspect-ratio:1;object-fit:cover}
+#qrOut svg,#qrOut img{width:min(260px,100%);height:auto;background:#fff;padding:12px;border-radius:12px;display:block}
 .howto{margin-top:12px}.howto ol{padding-left:20px;margin:6px 0}.howto li{margin-bottom:4px}
 code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
 .flist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -91,6 +95,11 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
     <div class="btns" id="clBtns"></div>
     <div id="clList"></div>
     <details id="clSetup"><summary>Einrichten</summary>
+      <div class="qrbox">
+        <div class="btns"><button class="b primary" type="button" id="qrScan">Per QR-Code einrichten</button><label class="b" for="qrPhoto">Foto eines QR-Codes wählen</label><input type="file" id="qrPhoto" accept="image/*" hidden></div>
+        <div id="qrCam" hidden><video id="qrVideo" playsinline muted></video><div class="btns"><button class="b" type="button" id="qrStop">Scannen abbrechen</button></div></div>
+        <p class="note" id="qrMsg"></p>
+      </div>
       <form id="clForm" class="cform">
         <label for="clUrl">Freigabe-Link des Ordners oder WebDAV-Adresse</label>
         <input id="clUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://cloud.example.de/s/AbC123xyz">
@@ -104,6 +113,13 @@ code{font:.85em ui-monospace,monospace;overflow-wrap:anywhere}
         <div class="btns"><button class="b primary" type="submit">Speichern</button><button class="b" type="button" id="clTest">Verbindung testen</button><button class="b danger" type="button" id="clRemove">Einstellungen löschen</button></div>
         <p class="note" id="clMsg"></p>
       </form>
+      <div class="qrbox" id="qrShareBox" hidden>
+        <h3>Andere Handys per QR-Code einrichten</h3>
+        <label class="chk"><input id="qrWithPass" type="checkbox" checked> Passwort im QR-Code mitgeben</label>
+        <div class="btns"><button class="b primary" type="button" id="qrShow">QR-Code anzeigen</button><button class="b" type="button" id="qrCopy">Einrichtungslink kopieren</button></div>
+        <div id="qrOut"></div>
+        <p class="note">Auf dem anderen Handy: Spieleabend öffnen › Einrichten › „Per QR-Code einrichten“. Oder den Code mit der normalen Kamera scannen; dann im selben Browser öffnen, in dem der Spieleabend installiert ist. Der Handy-Name wird nicht übernommen, den trägt jedes Handy selbst ein. Mit Passwort ist der QR-Code ein Schlüssel zu eurem Sicherungsordner: nur den eigenen Leuten zeigen.</p>
+      </div>
       <div class="note howto"><b>So richtest du es in OpenCloud ein</b>
         <ol><li>In OpenCloud einen Ordner anlegen, z. B. „Spieleabend“.</li>
         <li>Den Ordner teilen › öffentlichen Link erstellen › Berechtigung <b>Bearbeiten</b> (Hochladen und Ändern). Ein Passwort ist empfehlenswert.</li>
@@ -128,7 +144,7 @@ if(d&&Array.isArray(d.games)&&d.games.length&&!d.example){const last=d.games.map
 const g=get('dog-ergebnisliste-v1');
 if(g&&Array.isArray(g.matches)&&g.matches.length){const w={};for(const m of g.matches)for(const id of (m.sa===8?m.a:m.b))w[id]=(w[id]||0)+1;const top=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];const nm=g.players.find(p=>p.id===top[0])?.name||'';set('i-dog',n(g.matches.length,'Partie','Partien')+(nm?' · vorn: '+nm:''))}
 const s=get('skyjo.v1');
-if(s&&Array.isArray(s.games)&&s.games.length&&!s.example){const run=s.games.some(x=>{const t={};for(const r of x.rounds)for(const id of x.players)t[id]=(t[id]||0)+(+r.scores[id]||0);return !x.players.some(id=>(t[id]||0)>=(x.target||100))});set('i-sky',n(s.games.length,'Spiel','Spiele')+(run?' · eins läuft gerade':''))}
+if(s&&Array.isArray(s.games)&&s.games.length&&!s.example){const open=s.games.filter(x=>{if(x.ended)return false;const t={};for(const r of x.rounds)for(const id of x.players)t[id]=(t[id]||0)+(+r.scores[id]||0);return !x.players.some(id=>(t[id]||0)>=(x.target||100))}).length;set('i-sky',n(s.games.length,'Spiel','Spiele')+(open?' · '+open+' offen':''))}
 const e=get('everdell.v1');
 if(e&&Array.isArray(e.games)&&e.games.length&&!e.example){const last=e.games.map(g=>g.date).sort().pop().split('-').reverse().join('.');set('i-ever',n(e.games.length,'Partie','Partien')+' · zuletzt '+last)}
 const o=get('dominion.v1');
@@ -204,14 +220,54 @@ $('clForm').addEventListener('submit',e=>{e.preventDefault();const c=readForm();
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.id;
   if(id==='clTest'){const c=readForm();$('clMsg').textContent='Teste …';try{$('clMsg').textContent=await B.cloud.test(c)}catch(err){$('clMsg').textContent=err.message}}
-  if(id==='clRemove'){B.cloud.set(null);ls.del(CLAST);fillForm();$('clMsg').textContent='Cloud-Einstellungen gelöscht.';$('clList').innerHTML='';cloudStatus()}
+  if(id==='clRemove'){$('qrShareBox').hidden=true;$('qrOut').innerHTML='';B.cloud.set(null);ls.del(CLAST);fillForm();$('clMsg').textContent='Cloud-Einstellungen gelöscht.';$('clList').innerHTML='';cloudStatus()}
   if(id==='clUp')cloudUpload(false);
   if(id==='clDown'){const c=B.cloud.get();$('clList').innerHTML='<p class="note">Lade Liste …</p>';
     try{const files=await B.cloud.list(c);$('clList').innerHTML=files.length?`<p class="note">Welche Sicherung einspielen? Danach wählst du Zusammenführen oder Ersetzen.</p><div class="flist">${files.map(f=>`<button data-file="${esc(f.name)}"><span>${esc(f.name)}${f.name===B.cloud.fileName(c)?' <small>(dieses Handy)</small>':''}</span><small>${f.modified?esc(fmt(f.modified)):''}</small></button>`).join('')}</div>`:'<p class="note">Im Ordner liegt noch keine Sicherung.</p>'}
     catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
   if(b.dataset.file){const c=B.cloud.get();try{preview(await B.parse(await B.cloud.download(c,b.dataset.file)));$('clList').innerHTML=''}catch(err){$('clList').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
 });
+/* ---------- Einrichtung per QR-Code ----------
+   Inhalt: Link auf diese App mit #cloud=<Code>. Code = base64url(JSON {u,us,p,a}) mit Präfix SPCLOUD1.
+   Der Handy-Name ist nicht enthalten. */
+const QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+const b64u=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return decodeURIComponent(escape(atob(t)))};
+function setupLink(withPass){const c=B.cloud.get();if(!c)return null;const o={u:c.url,us:c.user||'',a:!!c.auto};if(withPass)o.p=c.pass||'';
+  const base=location.href.split('#')[0].replace(/[^/]*$/,'')+'index.html';return base+'#cloud=SPCLOUD1.'+b64u(JSON.stringify(o))}
+function parseSetup(text){const m=String(text||'').match(/SPCLOUD1\.([A-Za-z0-9_-]+)/);if(!m)throw new Error('Das ist kein Einrichtungscode für die Cloud-Sicherung.');
+  const o=JSON.parse(unb64u(m[1]));if(!o.u)throw new Error('Der Code enthält keine Adresse.');return o}
+function applySetup(o){const prev=B.cloud.get()||{};$('clUrl').value=o.u;$('clUser').value=o.us||'';$('clPass').value=o.p??(prev.pass||'');$('clAuto').checked=!!o.a;
+  if(!$('clDevice').value)$('clDevice').value=prev.device||'';$('clSetup').open=true;
+  $('qrMsg').innerHTML='<b>Einstellungen übernommen.</b> '+(o.p===undefined?'Das Passwort war nicht im Code: bitte eintragen. ':'')+'Noch einen Namen für dieses Handy eintragen, dann „Speichern“ und „Verbindung testen“.';
+  $('clDevice').focus();$('clSetup').scrollIntoView({block:'start'})}
+function loadScript(src){return new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('QR-Bibliothek konnte nicht geladen werden (keine Internetverbindung?). Den Einrichtungslink kopieren und per WhatsApp schicken geht trotzdem.'));document.head.append(sc)})}
+let camStream=null,camTimer=null;
+function stopCam(){clearInterval(camTimer);camTimer=null;if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('qrCam').hidden=true}
+async function detectFrom(src){const det=new BarcodeDetector({formats:['qr_code']});const r=await det.detect(src);return r[0]?.rawValue||null}
+document.addEventListener('click',async e=>{const id=e.target.closest('button')?.id;if(!id)return;
+  if(id==='qrShow'||id==='qrCopy'){const link=setupLink($('qrWithPass').checked);if(!link){$('qrOut').innerHTML='<p class="warnt">Erst die Cloud-Sicherung einrichten und speichern.</p>';return}
+    if(id==='qrCopy'){toast(await B.copyText(link));return}
+    $('qrOut').innerHTML='<p class="note">Erzeuge QR-Code …</p>';
+    try{await loadScript(QRLIB);const q=qrcode(0,'M');q.addData(link);q.make();$('qrOut').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}
+    catch(err){$('qrOut').innerHTML=`<p class="warnt">${esc(err.message)}</p>`}}
+  if(id==='qrScan'){$('qrMsg').textContent='';
+    if(!('BarcodeDetector' in window)){$('qrMsg').textContent='Dieser Browser kann QR-Codes nicht selbst lesen. Den Code einfach mit der normalen Kamera-App scannen und den Link öffnen.';return}
+    if(B.inFrame){$('qrMsg').textContent='Im Vorschaufenster ist keine Kamera möglich. Bitte in der installierten App scannen.';return}
+    try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('qrVideo');v.srcObject=camStream;await v.play();$('qrCam').hidden=false;$('qrMsg').textContent='QR-Code in das Bild halten …';
+      camTimer=setInterval(async()=>{try{const t=await detectFrom(v);if(t){stopCam();try{applySetup(parseSetup(t))}catch(err){$('qrMsg').textContent=err.message}}}catch(err){}},350)}
+    catch(err){stopCam();$('qrMsg').textContent='Kamera nicht verfügbar oder nicht erlaubt. Alternativ „Foto eines QR-Codes wählen“ oder mit der Kamera-App scannen.'}}
+  if(id==='qrStop'){stopCam();$('qrMsg').textContent=''}
+});
+$('qrPhoto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!('BarcodeDetector' in window)){$('qrMsg').textContent='Dieser Browser kann QR-Codes nicht selbst lesen. Bitte mit der Kamera-App scannen.';return}
+  try{const t=await detectFrom(await createImageBitmap(f));if(!t)throw new Error('Auf dem Foto wurde kein QR-Code gefunden.');applySetup(parseSetup(t))}catch(err){$('qrMsg').textContent=err.message}});
 fillForm();cloudStatus();
+$('qrShareBox').hidden=!B.cloud.get();
+$('clForm').addEventListener('submit',()=>{$('qrShareBox').hidden=!B.cloud.get()});
+function fromHash(){if(!location.hash.startsWith('#cloud='))return;try{applySetup(parseSetup(location.hash))}catch(err){$('qrMsg').textContent=err.message;$('clSetup').open=true}
+  history.replaceState(null,'',location.pathname+location.search)}
+fromHash();addEventListener('hashchange',fromHash);
 (()=>{const c=B.cloud.get();if(!c||!c.auto||B.inFrame)return;let last=null;try{last=JSON.parse(ls.get(CLAST)||'null')}catch(e){}if(!last||last.fp!==fingerprint())cloudUpload(true)})();
 /* ---------- Version ---------- */
 $('ver').innerHTML=`Spieleabend ${esc(B.VERSION)} · Stand ${esc(B.VERSION_DATE.split('-').reverse().join('.'))}<details><summary>Neu in dieser Version</summary><ul>${B.CHANGES.map(([v,t])=>`<li><b>${esc(v)}</b>: ${esc(t)}</li>`).join('')}</ul></details>`;

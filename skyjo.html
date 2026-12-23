@@ -87,6 +87,10 @@ td.x2{color:var(--neg)}
 .preview{font-size:.9rem;color:var(--muted)}
 .preview b{color:var(--ink)}
 .known{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.known-l{font-size:.82rem;color:var(--muted);width:100%}.known .chip{padding:5px 12px;font-size:.9rem;border-style:dashed}
+.opengames{display:flex;flex-direction:column;gap:8px}
+.og{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:var(--sheet);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.og span{font-size:.82rem;color:var(--muted)}.og.on{border-color:var(--acc);background:var(--acc-soft)}.og:focus-visible{outline:3px solid var(--acc)}
+table.t td small{display:block;font-weight:500;font-size:.72rem;color:var(--muted)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--rule);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .kv div{background:var(--sheet);padding:10px 12px}
 .kv b{display:block;font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
@@ -139,7 +143,8 @@ function seed(){
   const g1={id:'exg1',date:'2026-12-12',players:['s1','s2','s3','s4'],target:100,upd:1,rounds:[R(12,25,-3,18,'s3'),R(31,8,22,14,'s2'),R(5,19,27,-2,'s1'),R(22,14,9,30,'s3'),R(17,28,11,6,'s4'),R(9,4,21,26,'s2')]};
   const g2={id:'exg2',date:'2026-12-18',players:['s2','s3','s4'],target:100,upd:2,rounds:[R(0,14,21,8,'s4'),R(0,30,5,17,'s3'),R(0,11,19,3,'s2')]};
   g2.rounds.forEach(r=>{delete r.scores.s1});
-  return {v:1,example:true,players:P,games:[g1,g2],deleted:[],rules:{target:100,double:true}};
+  const g3={id:'exg3',date:'2026-12-19',players:['s1','s3'],target:100,upd:3,rounds:[{id:uid(),scores:{s1:14,s3:9},closer:'s3'},{id:uid(),scores:{s1:6,s3:22},closer:'s1'}]};
+  return {v:1,example:true,players:P,games:[g1,g2,g3],deleted:[],rules:{target:100,double:true}};
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&Array.isArray(d.players)&&Array.isArray(d.games)){d.rules={target:100,double:true,...(d.rules||{})};d.deleted=d.deleted||[];return d}}}catch(e){}return seed()}
 let db=load();
@@ -161,22 +166,22 @@ function gameState(g){
   const tot=Object.fromEntries(g.players.map(id=>[id,0]));const rows=[];
   for(const r of g.rounds){const x=roundPts(g,r);for(const id of g.players)tot[id]+=x.pts[id];rows.push({r,...x,tot:{...tot}})}
   const target=g.target||100;
-  const over=g.players.some(id=>tot[id]>=target);
+  const reached=g.players.some(id=>tot[id]>=target),over=reached||!!g.ended;
   const min=Math.min(...g.players.map(id=>tot[id]));
   const winners=over?g.players.filter(id=>tot[id]===min):[];
-  return {tot,rows,over,winners,target};
+  return {tot,rows,over,reached,winners,target};
 }
 const sortedGames=()=>[...db.games].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.upd||0)-(b.upd||0));
-const active=()=>sortedGames().reverse().find(g=>!gameState(g).over);
+const openGames=()=>sortedGames().reverse().filter(g=>!gameState(g).over);
 
 /* ---------- Zustand ---------- */
 const state={tab:'spiel',view:null,setup:null,entry:null,editRound:null,gameId:null,player:null,imp:null,confirm:null};
-try{const t=localStorage.getItem(KEY+'.ui');if(t)Object.assign(state,{tab:JSON.parse(t).tab||'spiel'})}catch(e){}
-function saveUi(){try{localStorage.setItem(KEY+'.ui',JSON.stringify({tab:state.tab}))}catch(e){}}
+try{const t=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}');Object.assign(state,{tab:t.tab||'spiel',gameId:t.gameId||null})}catch(e){}
+function saveUi(){try{localStorage.setItem(KEY+'.ui',JSON.stringify({tab:state.tab,gameId:state.gameId}))}catch(e){}}
 
 function render(){
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab));
-  let out=db.example?`<div class="banner"><span><b>Beispieldaten.</b> So sieht ein laufendes Spiel aus. Zum Start mit eurer Familie einfach leeren.</span><div><button class="btn small" data-act="clearExample">Leeren &amp; loslegen</button></div></div>`:'';
+  let out=db.example?`<div class="banner"><span><b>Beispieldaten.</b> Zwei offene Spiele und ein beendetes. Zum Start mit eurer Familie einfach leeren.</span><div><button class="btn small" data-act="clearExample">Leeren &amp; loslegen</button></div></div>`:'';
   out+=({spiel:vSpiel,verlauf:vVerlauf,statistik:vStatistik,teilen:vTeilen})[state.tab]();
   document.getElementById('main').innerHTML=out;
   saveUi();
@@ -186,15 +191,20 @@ function render(){
 /* ---------- Spiel ---------- */
 function vSpiel(){
   if(state.setup)return vSetup();
-  const g=state.gameId?db.games.find(x=>x.id===state.gameId):active();
-  if(!g)return `<section class="sheet empty stack"><h2>Kein laufendes Spiel</h2><p class="help">Ein neues Spiel mit 2 bis 6 Spielern starten.</p><div><button class="btn primary" data-act="newGame">Neues Spiel</button></div></section>`+lastFinished();
-  return vGame(g);
+  const open=openGames();
+  let g=state.gameId?db.games.find(x=>x.id===state.gameId):null;
+  if(!g){g=open[0]||null;state.gameId=g?g.id:null}
+  if(!g)return `<section class="sheet empty stack"><h2>Kein offenes Spiel</h2><p class="help">Ein neues Spiel mit 2 bis 6 Spielern starten.</p><div><button class="btn primary" data-act="newGame">Neues Spiel</button></div></section>`+lastFinished();
+  // Leiste mit allen offenen Spielen: angefangene Spiele lassen sich jederzeit fortsetzen
+  const bar=`<section class="stack"><div class="row between"><span class="label">Offene Spiele (${open.length})</span><button class="btn small primary" data-act="newGame">+ Neues Spiel</button></div>
+    ${open.length?`<div class="opengames">${open.map(o=>{const st=gameState(o),lead=Math.min(...o.players.map(id=>st.tot[id]));return `<button class="og${o.id===g.id?' on':''}" data-act="openGame" data-id="${o.id}" aria-pressed="${o.id===g.id}"><b>${o.players.map(id=>h(pName(id))).join(', ')}</b><span>${fmtD(o.date)} · ${o.rounds.length} ${o.rounds.length===1?'Runde':'Runden'} · höchster Stand ${Math.max(...o.players.map(id=>st.tot[id]))}</span></button>`}).join('')}</div>`:''}</section>`;
+  return bar+vGame(g);
 }
 function lastFinished(){const g=sortedGames().reverse().find(x=>gameState(x).over);return g?`<section class="stack"><h2>Zuletzt beendet</h2>${gameCard(g)}</section>`:''}
 function gameCard(g){
   const s=gameState(g);const order=[...g.players].sort((a,b)=>s.tot[a]-s.tot[b]);
   return `<button class="sheet pad stack" data-act="openGame" data-id="${g.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:14px">
-    <span class="sub">${fmtD(g.date)} · ${g.rounds.length} Runden${s.over?'':' · läuft'}</span>
+    <span class="sub">${fmtD(g.date)} · ${g.rounds.length} Runden${s.over?(g.ended&&!s.reached?' · vorzeitig beendet':''):' · offen'}</span>
     <span>${order.map((id,i)=>`${i===0&&s.over?'🏆 ':''}<b>${h(pName(id))}</b> <span class="num">${s.tot[id]}</span>`).join(' · ')}</span></button>`;
 }
 function vGame(g){
@@ -206,12 +216,12 @@ function vGame(g){
   const rows=s.rows.map((x,i)=>`<tr class="click" data-act="editRound" data-gid="${g.id}" data-rid="${x.r.id}" tabindex="0"><td>${i+1}</td>${g.players.map(id=>`<td class="${x.doubled===id?'x2':''}">${x.pts[id]}${x.r.closer===id?`<small>${x.doubled===id?'beendet ×2':'beendet'}</small>`:'<small>&nbsp;</small>'}</td>`).join('')}</tr>`).join('');
   const foot=`<tr><td>Σ</td>${g.players.map(id=>`<td>${s.tot[id]}</td>`).join('')}</tr>`;
   let top='';
-  if(s.over){top=`<div class="banner"><span class="win">🏆 ${s.winners.map(id=>h(pName(id))).join(' & ')} ${s.winners.length>1?'gewinnen':'gewinnt'} mit ${s.tot[s.winners[0]]} Punkten</span><span class="help">${h(g.players.filter(id=>s.tot[id]>=s.target).map(pName).join(', '))} hat ${s.target} erreicht. Das Spiel ist beendet.</span><div class="row"><button class="btn primary" data-act="newGame" data-same="${g.id}">Revanche mit denselben</button><button class="btn" data-act="newGame">Neues Spiel</button></div></div>`}
+  if(s.over){top=`<div class="banner"><span class="win">🏆 ${s.winners.map(id=>h(pName(id))).join(' & ')} ${s.winners.length>1?'gewinnen':'gewinnt'} mit ${s.tot[s.winners[0]]} Punkten</span><span class="help">${s.reached?h(g.players.filter(id=>s.tot[id]>=s.target).map(pName).join(', '))+' hat '+s.target+' erreicht. Das Spiel ist beendet.':'Vorzeitig beendet; gewonnen hat, wer zu diesem Zeitpunkt am wenigsten hatte.'}</span><div class="row"><button class="btn primary" data-act="newGame" data-same="${g.id}">Revanche mit denselben</button><button class="btn" data-act="newGame">Neues Spiel</button></div></div>`}
   return `${top}<section class="stack"><div class="row between"><h2>${s.over?'Endstand':'Spielstand'}</h2><span class="sub">${fmtD(g.date)} · Ende bei ${s.target}</span></div>
     <div class="sheet"><ol class="board">${board}</ol></div></section>
     ${!s.over||(state.entry&&state.entry.rid&&state.entry.gid===g.id)?entryForm(g):''}
     ${g.rounds.length?`<section class="stack"><div class="row between"><h2>Runden</h2><span class="sub">Zum Bearbeiten antippen</span></div><div class="sheet scroll"><table class="t"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></section>`:''}
-    <section class="row">${state.gameId?`<button class="btn small" data-act="closeGame">Zurück</button>`:''}${state.confirm==='delGame'?`<span class="warn">Ganzes Spiel löschen?</span><button class="btn small danger" data-act="delGame" data-id="${g.id}">Ja, löschen</button><button class="btn small" data-act="noConfirm">Nein</button>`:`<button class="btn small danger" data-act="askDelGame">Spiel löschen</button>`}</section>`;
+    <section class="row">${s.over?`<button class="btn small" data-act="closeGame">Zurück</button>`:''}${!s.over&&g.rounds.length?(state.confirm==='endGame'?`<span class="warn">Jetzt beenden? Es gewinnt der niedrigste Stand.</span><button class="btn small" data-act="endGame" data-id="${g.id}">Ja, beenden</button><button class="btn small" data-act="noConfirm">Nein</button>`:`<button class="btn small" data-act="askEndGame">Vorzeitig beenden</button>`):''}${g.ended&&!s.reached?`<button class="btn small" data-act="reopen" data-id="${g.id}">Wieder öffnen</button>`:''}${state.confirm==='delGame'?`<span class="warn">Ganzes Spiel löschen?</span><button class="btn small danger" data-act="delGame" data-id="${g.id}">Ja, löschen</button><button class="btn small" data-act="noConfirm">Nein</button>`:`<button class="btn small danger" data-act="askDelGame">Spiel löschen</button>`}</section>`;
 }
 function entryForm(g){
   const e=state.entry&&state.entry.gid===g.id?state.entry:(state.entry={gid:g.id,rid:null,scores:{},neg:{},closer:null});
@@ -260,42 +270,36 @@ function vVerlauf(){
   return `<section class="stack"><h2>Alle Spiele</h2>${gs.map(gameCard).join('')}</section>`;
 }
 
-/* ---------- Statistik ---------- */
+/* ---------- Statistik ----------
+   Zählt alle Runden aller Spiele, auch aus Spielen, die noch offen sind.
+   Siege gibt es nur in beendeten Spielen. */
 function stats(){
-  const m={};const S=id=>m[id]??={id,games:0,wins:0,rounds:0,sum:0,best:null,worst:null,closed:0,doubled:0,finals:0,finalsSum:0,bestGame:null};
+  const m={};const S=id=>m[id]??={id,games:0,open:0,fin:0,wins:0,rounds:0,sum:0,finSum:0};
   for(const g of db.games){const s=gameState(g);
-    for(const x of s.rows)for(const id of g.players){const o=S(id),p=x.pts[id];o.rounds++;o.sum+=p;if(o.best==null||p<o.best)o.best=p;if(o.worst==null||p>o.worst)o.worst=p;if(x.r.closer===id)o.closed++;if(x.doubled===id)o.doubled++}
-    if(s.over)for(const id of g.players){const o=S(id);o.games++;o.finalsSum+=s.tot[id];if(s.winners.includes(id))o.wins++;if(o.bestGame==null||s.tot[id]<o.bestGame)o.bestGame=s.tot[id]}}
-  return Object.values(m).sort((a,b)=>b.wins-a.wins||(a.rounds?a.sum/a.rounds:0)-(b.rounds?b.sum/b.rounds:0));
+    for(const x of s.rows)for(const id of g.players){const o=S(id);o.rounds++;o.sum+=x.pts[id]}
+    for(const id of g.players){const o=S(id);o.games++;if(s.over){o.fin++;o.finSum+=s.tot[id];if(s.winners.includes(id))o.wins++}else o.open++}}
+  const avgR=o=>o.rounds?o.sum/o.rounds:Infinity;
+  return Object.values(m).filter(o=>o.games).sort((a,b)=>b.wins-a.wins||avgR(a)-avgR(b));
 }
 function vStatistik(){
   const st=stats();if(!st.length)return `<section class="sheet empty">Nach der ersten Runde erscheint hier die Statistik.</section>`;
-  const fin=db.games.filter(g=>gameState(g).over).length;
-  const rows=st.map(o=>`<tr><td style="font-family:var(--f-body)"><span class="dot" style="background:${pColor(o.id)}"></span> ${h(pName(o.id))}</td><td>${o.wins}</td><td>${o.games}</td><td>${o.games?Math.round(100*o.wins/o.games)+' %':'–'}</td><td>${o.rounds?f1(o.sum/o.rounds):'–'}</td></tr>`).join('');
-  if(!state.player||!st.some(o=>o.id===state.player))state.player=st[0].id;
-  const o=st.find(x=>x.id===state.player);
-  return `<section class="stack"><div class="row between"><h2>Rangliste</h2><span class="sub">${fin} beendete Spiele</span></div>
-    <div class="sheet scroll"><table class="t"><thead><tr><th>Spieler</th><th>Siege</th><th>Spiele</th><th>Quote</th><th>Ø Runde</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="help">Bei Skyjo gewinnt, wer am wenigsten hat. „Ø Runde“ ist der Schnitt pro Runde, kleiner ist besser.</p></section>
-    <section class="stack"><h2>Spieler</h2><div class="chips">${st.map(x=>`<button class="chip${x.id===o.id?' on':''}" data-act="pick" data-id="${x.id}">${h(pName(x.id))}</button>`).join('')}</div>
-    <div class="kv">
-      <div><span class="label">Siege</span><b>${o.wins}</b><span class="sub">von ${o.games} Spielen</span></div>
-      <div><span class="label">Ø pro Runde</span><b>${o.rounds?f1(o.sum/o.rounds):'–'}</b><span class="sub">${o.rounds} Runden</span></div>
-      <div><span class="label">Ø Endstand</span><b>${o.games?f1(o.finalsSum/o.games):'–'}</b><span class="sub">bestes Spiel ${o.bestGame??'–'}</span></div>
-      <div><span class="label">Beste Runde</span><b class="pos">${o.best??'–'}</b><span class="sub">schlechteste ${o.worst??'–'}</span></div>
-      <div><span class="label">Runde beendet</span><b>${o.closed}×</b><span class="sub">davon ${o.doubled}× verdoppelt</span></div>
-      <div><span class="label">Beenden klappt</span><b>${o.closed?Math.round(100*(o.closed-o.doubled)/o.closed)+' %':'–'}</b><span class="sub">ohne Verdopplung</span></div>
-    </div></section>
-    <section class="sheet pad stack"><span class="label">Spieler verwalten</span>
-      <div class="row"><input type="text" id="rename" value="${h(pName(o.id))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div></section>`;
+  const fin=db.games.filter(g=>gameState(g).over).length,open=db.games.length-fin,rounds=db.games.reduce((a,g)=>a+g.rounds.length,0);
+  const rows=st.map(o=>`<tr><td style="font-family:var(--f-body)"><span class="dot" style="background:${pColor(o.id)}"></span> ${h(pName(o.id))}</td><td>${o.wins}<small>von ${o.fin}</small></td><td>${o.fin?Math.round(100*o.wins/o.fin)+' %':'–'}</td><td>${o.rounds?f1(o.sum/o.rounds):'–'}</td><td>${o.fin?f1(o.finSum/o.fin):'–'}</td><td>${o.games}${o.open?`<small>${o.open} offen</small>`:'<small>&nbsp;</small>'}</td></tr>`).join('');
+  return `<section class="stack"><div class="row between"><h2>Rangliste</h2><span class="sub">${db.games.length} Spiele · ${fin} beendet · ${open} offen · ${rounds} Runden</span></div>
+    <div class="sheet scroll"><table class="t"><thead><tr><th>Spieler</th><th>Siege</th><th>Quote</th><th>Ø Runde</th><th>Ø Spiel</th><th>Spiele</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="help">Bei Skyjo gewinnt, wer am wenigsten hat; kleiner ist besser. <b>Siege</b> und <b>Quote</b> zählen nur beendete Spiele. <b>Ø Runde</b> rechnet alle Runden mit, auch aus offenen Spielen. <b>Ø Spiel</b> ist der durchschnittliche Endstand der beendeten Spiele.</p></section>
+    <section class="sheet pad stack"><span class="label">Spieler umbenennen</span>
+      <div class="chips">${db.players.map(p=>`<button class="chip${p.id===state.player?' on':''}" data-act="pick" data-id="${p.id}">${h(p.name)}</button>`).join('')}</div>
+      ${state.player&&pById(state.player)?`<div class="row"><input type="text" id="rename" value="${h(pName(state.player))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div>`:'<p class="help">Spieler antippen.</p>'}</section>`;
 }
 
 /* ---------- Teilen ---------- */
 function summaryText(){
   const st=stats();const g=sortedGames().reverse()[0];
-  let t=`🃏 Skyjo-Stand (${db.games.filter(x=>gameState(x).over).length} Spiele)\n`;
-  st.forEach((o,i)=>t+=`${i+1}. ${pName(o.id)}: ${o.wins} Siege, Ø ${o.rounds?f1(o.sum/o.rounds):'–'} pro Runde\n`);
-  if(g){const s=gameState(g);t+=`\n${s.over?'Letztes Spiel':'Laufendes Spiel'} (${fmtD(g.date)}): `+[...g.players].sort((a,b)=>s.tot[a]-s.tot[b]).map(id=>pName(id)+' '+s.tot[id]).join(', ')+'\n'}
+  let t=`🃏 Skyjo-Stand (${db.games.filter(x=>gameState(x).over).length} beendete Spiele)\n`;
+  st.forEach((o,i)=>t+=`${i+1}. ${pName(o.id)}: ${o.wins} von ${o.fin} gewonnen, Ø ${o.rounds?f1(o.sum/o.rounds):'–'} pro Runde\n`);
+  for(const o of openGames()){const s=gameState(o);t+=`\nOffenes Spiel (${fmtD(o.date)}): `+[...o.players].sort((a,b)=>s.tot[a]-s.tot[b]).map(id=>pName(id)+' '+s.tot[id]).join(', ')}
+  if(openGames().length)t+='\n';
   return t;
 }
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -352,13 +356,16 @@ document.addEventListener('click',async ev=>{
     case 'addPlayer':{const p=addPlayer(document.getElementById('newPlayer').value);if(p){if(state.setup&&state.setup.players.length<6)state.setup.players.push(p.id);render()}break}
     case 'cancelSetup':state.setup=null;render();break;
     case 'startGame':{const s=state.setup;const tg=Math.max(20,Math.min(500,+document.getElementById('target').value||100));db.rules.target=tg;
-      const ng={id:uid(),date:today(),players:[...s.players],target:tg,double:db.rules.double,rounds:[],upd:Date.now()};db.games.push(ng);save();state.setup=null;state.entry=null;state.gameId=null;render();toast('Los geht’s');break}
+      const ng={id:uid(),date:today(),players:[...s.players],target:tg,double:db.rules.double,rounds:[],upd:Date.now()};db.games.push(ng);save();state.setup=null;state.entry=null;state.gameId=ng.id;render();window.scrollTo(0,0);toast('Los geht’s');break}
     case 'openGame':state.gameId=t.dataset.id;state.tab='spiel';state.entry=null;state.confirm=null;render();window.scrollTo(0,0);break;
-    case 'closeGame':state.gameId=null;state.tab='verlauf';render();break;
+    case 'closeGame':state.gameId=null;state.entry=null;state.confirm=null;render();window.scrollTo(0,0);break;
+    case 'askEndGame':state.confirm='endGame';keepScroll(render);renderPrev();break;
+    case 'endGame':{const x=db.games.find(o=>o.id===t.dataset.id);x.ended=true;x.upd=Date.now();save();state.confirm=null;state.entry=null;render();window.scrollTo(0,0);toast('Spiel beendet');break}
+    case 'reopen':{const x=db.games.find(o=>o.id===t.dataset.id);delete x.ended;x.upd=Date.now();save();render();toast('Spiel wieder offen');break}
     case 'neg':state.entry.neg[t.dataset.id]=!state.entry.neg[t.dataset.id];t.classList.toggle('on');t.setAttribute('aria-pressed',!!state.entry.neg[t.dataset.id]);renderPrev();break;
     case 'closer':state.entry.closer=state.entry.closer===t.dataset.id?null:t.dataset.id;document.querySelectorAll('.closer').forEach(b=>{const on=b.dataset.id===state.entry.closer;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});renderPrev();break;
     case 'saveRound':{if(!g||entryIssues(g).length)break;const r=entryRound(g);const i=g.rounds.findIndex(x=>x.id===r.id);if(i>=0)g.rounds[i]=r;else g.rounds.push(r);g.upd=Date.now();save();
-      const was=!!state.entry.rid;state.entry=null;state.confirm=null;render();const s=gameState(g);renderPrev();toast(s.over?'Spiel beendet':was?'Runde geändert':'Runde gespeichert');break}
+      const was=!!state.entry.rid;state.entry=null;state.confirm=null;state.gameId=g.id;keepScroll(render);const s=gameState(g);renderPrev();toast(s.over?'Spiel beendet':was?'Runde geändert':'Runde gespeichert');break}
     case 'editRound':{const gg=db.games.find(x=>x.id===t.dataset.gid),r=gg.rounds.find(x=>x.id===t.dataset.rid);
       state.gameId=gg.id;state.entry={gid:gg.id,rid:r.id,scores:Object.fromEntries(gg.players.map(id=>[id,String(Math.abs(r.scores[id]||0))])),neg:Object.fromEntries(gg.players.map(id=>[id,(r.scores[id]||0)<0])),closer:r.closer};
       state.confirm=null;render();renderPrev();document.getElementById('entry')?.scrollIntoView({block:'start'});break}

@@ -1,4 +1,4 @@
-Spieleabend 2.5.0 – Doppelkopf, DOG, Skyjo, Everdell und Dominion in einer App
+Spieleabend 2.6.0 – Doppelkopf, DOG, Skyjo, Flip 7, Everdell und Dominion in einer App
 
 Installieren
 1. Alle Dateien dieses Ordners zusammen auf den Webserver (HTTPS) legen.

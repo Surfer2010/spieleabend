@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flip-7-Zähler</title>
+<meta name="claude:search" content="Punktezähler für das Kartenspiel Flip 7: je Runde Zahlenkarten, x2, Plus-Karten, Flip-7-Bonus und Ausscheiden eintragen, Spielende ab 200 Punkten, höchster Stand gewinnt. Mehrere Spiele parallel, Auswertung und Sicherung.">
+<meta name="theme-color" content="#123d4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --paper:#f1f5f7;--sheet:#fff;--ink:#16222b;--muted:#5a6873;--line:#d6e0e6;--rule:#e8eef2;
+  --head:#123d4a;--head-fg:#f1f5f7;--acc:#1677a8;--acc-soft:#e1f0f8;--pos:#1d7547;--neg:#c02a35;--gold:#b7860b;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;--r:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#10161b;--sheet:#182129;--ink:#e6edf2;--muted:#9aa8b3;--line:#2a3640;--rule:#202a32;--head:#0a2534;--head-fg:#e6edf2;--acc:#6cc3ef;--acc-soft:#16303f;--pos:#5fcf92;--neg:#ff707a;--gold:#f0c34a;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#10161b;--sheet:#182129;--ink:#e6edf2;--muted:#9aa8b3;--line:#2a3640;--rule:#202a32;--head:#0a2534;--head-fg:#e6edf2;--acc:#6cc3ef;--acc-soft:#16303f;--pos:#5fcf92;--neg:#ff707a;--gold:#f0c34a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--head)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header.top{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));background:var(--head);color:var(--head-fg);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.top-row{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.home{color:var(--head-fg);text-decoration:none;font-size:1.4rem;line-height:1;padding:4px 8px 4px 0}
+h1{font-family:var(--f-display);font-weight:800;font-size:1.3rem;margin:0}
+.cards{display:flex;gap:2px}.cards i{width:9px;height:13px;border-radius:2px;display:block}
+main{max-width:760px;margin:0 auto;padding-top:16px;display:flex;flex-direction:column;gap:18px}
+h2{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:14px}.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.sub{font-size:.82rem;color:var(--muted)}
+.help{font-size:.88rem;color:var(--muted);margin:0}
+.btn{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:9px 16px;font-weight:700;min-height:40px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.btn.danger{color:var(--neg);border-color:var(--neg)}
+.btn.small{padding:5px 12px;font-size:.88rem;min-height:34px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--sheet);border-radius:999px;padding:7px 14px;font-weight:700;display:inline-flex;gap:7px;align-items:center}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.chip .ord{font-family:var(--f-display);font-size:.8rem;opacity:.85}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+input[type=text],input[type=number],select,textarea{border:1.5px solid var(--line);background:var(--sheet);border-radius:8px;padding:9px 10px;min-width:0;font-size:16px}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,monospace;font-size:.8rem}
+.num{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+/* Spielstand */
+.board{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--rule)}
+.board li:last-child{border-bottom:0}
+.rank{font-family:var(--f-display);font-weight:800;color:var(--muted)}
+.pn{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.total{font-family:var(--f-display);font-weight:800;font-size:1.5rem;font-variant-numeric:tabular-nums;text-align:right}
+.bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.lead .rank{color:var(--gold)}
+.over .total{color:var(--neg)}
+.scroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:.92rem}
+table.t th{text-align:right;font-size:.75rem;color:var(--muted);padding:8px 8px;border-bottom:2px solid var(--ink);white-space:nowrap;max-width:7em;overflow:hidden;text-overflow:ellipsis}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;font-family:var(--f-display);font-variant-numeric:tabular-nums;font-weight:700}
+table.t td small{display:block;font-weight:500;font-size:.72rem;color:var(--muted)}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--rule)}
+table.t tfoot td{border-top:2px solid var(--ink);border-bottom:0;font-size:1.05rem}
+td.x2{color:var(--neg)}
+.banner{background:var(--acc-soft);border:1px solid var(--acc);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.win{font-family:var(--f-display);font-weight:800;font-size:1.3rem}
+/* Rundenformular */
+.entry{display:flex;flex-direction:column;gap:8px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) auto 5.2rem auto;gap:8px;align-items:center}
+.erow .pn{display:flex;gap:8px;align-items:center}
+.erow input{width:100%;text-align:right;font-family:var(--f-display);font-weight:800;font-size:1.25rem;padding:6px 8px}
+.pm{width:40px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--sheet);font-weight:800}
+.pm.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.closer{width:40px;height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--sheet);font-size:.7rem;font-weight:700;line-height:1.05}
+.closer.on{background:var(--acc);border-color:var(--acc);color:var(--sheet)}
+.preview{font-size:.9rem;color:var(--muted)}
+.preview b{color:var(--ink)}
+.known{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.known-l{font-size:.82rem;color:var(--muted);width:100%}.known .chip{padding:5px 12px;font-size:.9rem;border-style:dashed}
+.frow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid var(--rule)}.frow:last-child{border-bottom:0}
+.frow.out .pn,.frow.out .fcs{opacity:.4}
+.erow2{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem auto;gap:8px;align-items:center}
+.erow2 .pn{display:flex;gap:8px;align-items:center}
+.erow2 input{width:100%;text-align:right;font-family:var(--f-display);font-weight:800;font-size:1.2rem;padding:6px 8px}
+.bust{height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--sheet);font-weight:800;padding:0 12px;color:var(--neg)}
+.bust.on{background:var(--neg);border-color:var(--neg);color:var(--sheet)}
+.fcs{display:flex;flex-wrap:wrap;gap:5px}
+.fc{border:1.5px solid var(--line);background:var(--sheet);border-radius:999px;padding:5px 10px;font:800 .85rem var(--f-display);min-height:34px}
+.fc.on{background:var(--acc);border-color:var(--acc);color:var(--sheet)}.fc.other{opacity:.35}
+.opengames{display:flex;flex-direction:column;gap:8px}
+.og{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:var(--sheet);border:1.5px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.og span{font-size:.82rem;color:var(--muted)}.og.on{border-color:var(--acc);background:var(--acc-soft)}.og:focus-visible{outline:3px solid var(--acc)}
+table.t td small{display:block;font-weight:500;font-size:.72rem;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--rule);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kv div{background:var(--sheet);padding:10px 12px}
+.kv b{display:block;font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.glist{display:flex;flex-direction:column}
+.glist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--rule)}
+.glist button:last-child{border-bottom:0}
+.glist button:focus-visible{outline:3px solid var(--acc)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sheet);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs .in{display:flex;width:100%;max-width:760px}
+nav.tabs button{flex:1;min-width:0;border:0;background:none;padding:10px 2px 12px;font-size:.75rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:1.15rem;line-height:1}
+nav.tabs button[aria-current=true]{color:var(--acc)}
+nav.tabs button.add .ic{background:var(--acc);color:var(--sheet);border-radius:12px;width:40px;height:30px;display:grid;place-items:center;font-size:1.4rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:999px;z-index:40;font-weight:700;font-size:.9rem;max-width:90vw}
+.warn{color:var(--neg);font-weight:700;font-size:.9rem}
+details summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-row">
+  <a class="home" href="index.html" aria-label="Zur Spieleübersicht">‹</a>
+  <span class="cards" aria-hidden="true"><i style="background:#e8574a"></i><i style="background:#f2c230"></i><i style="background:#4fb3d9"></i><i style="background:#a5d06b"></i><i style="background:#f6f1e3"></i></span>
+  <h1>Flip 7</h1>
+</div></header>
+<main id="main"></main>
+<nav class="tabs" aria-label="Bereiche"><div class="in">
+  <button data-tab="spiel"><span class="ic">≡</span>Stand</button>
+  <button data-tab="verlauf"><span class="ic">▤</span>Verlauf</button>
+  <button class="add" data-act="plusRound"><span class="ic">+</span>Runde</button>
+  <button data-tab="statistik"><span class="ic">⚖</span>Auswertung</button>
+  <button data-tab="teilen"><span class="ic">⇄</span>Teilen</button>
+</div></nav>
+<div id="toast" class="toast" hidden></div>
+<script src="backup.js"></script>
+<script>
+{
+"use strict";
+const KEY=window.Backup.key('flip7.v1');
+const COLORS=['#2c6fd6','#d23a47','#1f9a5c','#d07a1e','#8a4fc2','#119aa8','#a5861a','#cc4f93'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=d=>{const [y,m,dd]=d.split('-');return `${dd}.${m}.${y}`};
+const f1=n=>n.toFixed(1).replace('.',',');
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+
+/* ---------- Daten ---------- */
+function blank(){return {v:1,players:[],games:[],deleted:[],rules:{target:200}}}
+function seed(){
+  const P=[['f1','Oma Gerda'],['f2','Bernd'],['f3','Lena'],['f4','Jonas']].map(([id,name])=>({id,name}));
+  const S=(n,o={})=>({n,x2:!!o.x2,plus:o.plus||[],f7:!!o.f7,bust:!!o.bust});
+  const R=sc=>({id:uid(),scores:sc});
+  const g1={id:'exf1',date:'2026-12-20',players:['f1','f2','f3','f4'],target:200,upd:1,rounds:[
+    R({f1:S(27),f2:S(0,{bust:true}),f3:S(31,{plus:[4]}),f4:S(18)}),
+    R({f1:S(40,{f7:true}),f2:S(22,{x2:true}),f3:S(0,{bust:true}),f4:S(25,{plus:[10]})}),
+    R({f1:S(0,{bust:true}),f2:S(35,{plus:[2,6]}),f3:S(29),f4:S(33)}),
+    R({f1:S(36,{plus:[8]}),f2:S(30),f3:S(41,{x2:true}),f4:S(0,{bust:true})}),
+    R({f1:S(32),f2:S(28),f3:S(24,{plus:[2]}),f4:S(38)}),
+    R({f1:S(44,{plus:[4]}),f2:S(0,{bust:true}),f3:S(30),f4:S(27,{plus:[6]})})]};
+  const g2={id:'exf2',date:'2026-12-24',players:['f2','f3','f4'],target:200,upd:2,rounds:[
+    R({f2:S(33),f3:S(0,{bust:true}),f4:S(21,{plus:[6]})}),R({f2:S(19,{x2:true}),f3:S(45,{f7:true}),f4:S(0,{bust:true})})]};
+  return {v:1,example:true,players:P,games:[g1,g2],deleted:[],rules:{target:200}};
+}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&Array.isArray(d.players)&&Array.isArray(d.games)){d.rules={target:200,...(d.rules||{})};d.deleted=d.deleted||[];return d}}}catch(e){}return seed()}
+let db=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+const pById=id=>db.players.find(p=>p.id===id);
+const pName=id=>pById(id)?.name??'?';
+const pColor=id=>COLORS[Math.max(0,db.players.findIndex(p=>p.id===id))%COLORS.length];
+
+/* ---------- Wertung ----------
+   Runde: Summe der Zahlenkarten, ×2 verdoppelt nur diese Summe, dann +2…+10 dazu, Flip 7 bringt +15.
+   Wer ausgeschieden ist (doppelte Zahl), bekommt 0. Spielende, sobald am Ende einer Runde jemand das Ziel erreicht;
+   es gewinnt der höchste Stand. */
+const PLUS=[2,4,6,8,10];
+function cardPts(s){if(!s||s.bust)return 0;return (+s.n||0)*(s.x2?2:1)+(s.plus||[]).reduce((a,b)=>a+b,0)+(s.f7?15:0)}
+function roundPts(g,r){const pts={};for(const id of g.players)pts[id]=cardPts(r.scores[id]);return {pts}}
+function gameState(g){
+  const tot=Object.fromEntries(g.players.map(id=>[id,0]));const rows=[];
+  for(const r of g.rounds){const x=roundPts(g,r);for(const id of g.players)tot[id]+=x.pts[id];rows.push({r,...x,tot:{...tot}})}
+  const target=g.target||200;
+  const reached=g.players.some(id=>tot[id]>=target),over=reached||!!g.ended;
+  const max=Math.max(...g.players.map(id=>tot[id]));
+  const winners=over?g.players.filter(id=>tot[id]===max):[];
+  return {tot,rows,over,reached,winners,target};
+}
+const sortedGames=()=>[...db.games].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.upd||0)-(b.upd||0));
+const openGames=()=>sortedGames().reverse().filter(g=>!gameState(g).over);
+
+/* ---------- Zustand ---------- */
+const state={tab:'spiel',view:null,setup:null,entry:null,editRound:null,gameId:null,player:null,imp:null,confirm:null};
+try{const t=JSON.parse(localStorage.getItem(KEY+'.ui')||'{}');Object.assign(state,{tab:t.tab||'spiel',gameId:t.gameId||null})}catch(e){}
+function saveUi(){try{localStorage.setItem(KEY+'.ui',JSON.stringify({tab:state.tab,gameId:state.gameId}))}catch(e){}}
+
+function render(){
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===state.tab));
+  let out=db.example?`<div class="banner"><span><b>Beispieldaten.</b> Ein beendetes und ein offenes Spiel. Zum Start mit eurer Familie einfach leeren.</span><div><button class="btn small" data-act="clearExample">Leeren &amp; loslegen</button></div></div>`:'';
+  out+=({spiel:vSpiel,verlauf:vVerlauf,statistik:vStatistik,teilen:vTeilen})[state.tab]();
+  document.getElementById('main').innerHTML=out;
+  saveUi();
+  if(state.tab==='teilen')fillExport();
+}
+
+/* ---------- Spiel ---------- */
+function vSpiel(){
+  if(state.setup)return vSetup();
+  const open=openGames();
+  let g=state.gameId?db.games.find(x=>x.id===state.gameId):null;
+  if(!g){g=open[0]||null;state.gameId=g?g.id:null}
+  if(!g)return `<section class="sheet empty stack"><h2>Kein offenes Spiel</h2><p class="help">Ein neues Spiel mit 3 bis 18 Spielern starten.</p><div><button class="btn primary" data-act="newGame">Neues Spiel</button></div></section>`+lastFinished();
+  // Leiste mit allen offenen Spielen: angefangene Spiele lassen sich jederzeit fortsetzen
+  const bar=`<section class="stack"><div class="row between"><span class="label">Offene Spiele (${open.length})</span><button class="btn small primary" data-act="newGame">+ Neues Spiel</button></div>
+    ${open.length?`<div class="opengames">${open.map(o=>{const st=gameState(o),lead=Math.min(...o.players.map(id=>st.tot[id]));return `<button class="og${o.id===g.id?' on':''}" data-act="openGame" data-id="${o.id}" aria-pressed="${o.id===g.id}"><b>${o.players.map(id=>h(pName(id))).join(', ')}</b><span>${fmtD(o.date)} · ${o.rounds.length} ${o.rounds.length===1?'Runde':'Runden'} · höchster Stand ${Math.max(...o.players.map(id=>st.tot[id]))}</span></button>`}).join('')}</div>`:''}</section>`;
+  return bar+vGame(g);
+}
+function lastFinished(){const g=sortedGames().reverse().find(x=>gameState(x).over);return g?`<section class="stack"><h2>Zuletzt beendet</h2>${gameCard(g)}</section>`:''}
+function gameCard(g){
+  const s=gameState(g);const order=[...g.players].sort((a,b)=>s.tot[b]-s.tot[a]);
+  return `<button class="sheet pad stack" data-act="openGame" data-id="${g.id}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:14px">
+    <span class="sub">${fmtD(g.date)} · ${g.rounds.length} Runden${s.over?(g.ended&&!s.reached?' · vorzeitig beendet':''):' · offen'}</span>
+    <span>${order.map((id,i)=>`${i===0&&s.over?'🏆 ':''}<b>${h(pName(id))}</b> <span class="num">${s.tot[id]}</span>`).join(' · ')}</span></button>`;
+}
+function vGame(g){
+  const s=gameState(g);const max=Math.max(s.target,...Object.values(s.tot));
+  const order=[...g.players].sort((a,b)=>s.tot[b]-s.tot[a]);
+  const board=order.map((id,i)=>`<li class="${i===0&&s.tot[id]>0?'lead':''}"><span class="rank">${i+1}</span><span class="pn"><span class="dot" style="background:${pColor(id)}"></span> ${h(pName(id))}</span><span class="total">${s.tot[id]}</span>
+    <span class="bar"><i style="width:${Math.max(0,Math.min(100,100*s.tot[id]/max))}%;background:${pColor(id)}"></i></span></li>`).join('');
+  const head=`<tr><th>Rd.</th>${g.players.map(id=>`<th title="${h(pName(id))}">${h(pName(id))}</th>`).join('')}</tr>`;
+  const rows=s.rows.map((x,i)=>`<tr class="click" data-act="editRound" data-gid="${g.id}" data-rid="${x.r.id}" tabindex="0"><td>${i+1}</td>${g.players.map(id=>{const c=x.r.scores[id]||{};const tag=c.bust?'raus':[c.f7?'Flip 7':'',c.x2?'×2':'',(c.plus||[]).length?'+'+(c.plus||[]).join(' +'):''].filter(Boolean).join(' ');return `<td class="${c.bust?'x2':''}">${x.pts[id]}<small>${tag||'&nbsp;'}</small></td>`}).join('')}</tr>`).join('');
+  const foot=`<tr><td>Σ</td>${g.players.map(id=>`<td>${s.tot[id]}</td>`).join('')}</tr>`;
+  let top='';
+  if(s.over){top=`<div class="banner"><span class="win">🏆 ${s.winners.map(id=>h(pName(id))).join(' & ')} ${s.winners.length>1?'gewinnen':'gewinnt'} mit ${s.tot[s.winners[0]]} Punkten</span><span class="help">${s.reached?h(g.players.filter(id=>s.tot[id]>=s.target).map(pName).join(', '))+' hat '+s.target+' erreicht. Das Spiel ist beendet.':'Vorzeitig beendet; gewonnen hat, wer zu diesem Zeitpunkt am meisten hatte.'}</span><div class="row"><button class="btn primary" data-act="newGame" data-same="${g.id}">Revanche mit denselben</button><button class="btn" data-act="newGame">Neues Spiel</button></div></div>`}
+  return `${top}<section class="stack"><div class="row between"><h2>${s.over?'Endstand':'Spielstand'}</h2><span class="sub">${fmtD(g.date)} · Ende bei ${s.target}</span></div>
+    <div class="sheet"><ol class="board">${board}</ol></div></section>
+    ${!s.over||(state.entry&&state.entry.rid&&state.entry.gid===g.id)?entryForm(g):''}
+    ${g.rounds.length?`<section class="stack"><div class="row between"><h2>Runden</h2><span class="sub">Zum Bearbeiten antippen</span></div><div class="sheet scroll"><table class="t"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div></section>`:''}
+    <section class="row">${s.over?`<button class="btn small" data-act="closeGame">Zurück</button>`:''}${!s.over&&g.rounds.length?(state.confirm==='endGame'?`<span class="warn">Jetzt beenden? Es gewinnt der höchste Stand.</span><button class="btn small" data-act="endGame" data-id="${g.id}">Ja, beenden</button><button class="btn small" data-act="noConfirm">Nein</button>`:`<button class="btn small" data-act="askEndGame">Vorzeitig beenden</button>`):''}${g.ended&&!s.reached?`<button class="btn small" data-act="reopen" data-id="${g.id}">Wieder öffnen</button>`:''}${state.confirm==='delGame'?`<span class="warn">Ganzes Spiel löschen?</span><button class="btn small danger" data-act="delGame" data-id="${g.id}">Ja, löschen</button><button class="btn small" data-act="noConfirm">Nein</button>`:`<button class="btn small danger" data-act="askDelGame">Spiel löschen</button>`}</section>`;
+}
+function entryForm(g){
+  const e=state.entry&&state.entry.gid===g.id?state.entry:(state.entry={gid:g.id,rid:null,n:{},bust:{},x2:null,f7:null,plus:{}});
+  const editing=!!e.rid;const nr=editing?g.rounds.findIndex(r=>r.id===e.rid)+1:g.rounds.length+1;
+  const chip=(id,kind,label,on,other)=>`<button class="fc${on?' on':''}${other?' other':''}" data-act="fc" data-k="${kind}" data-id="${id}" aria-pressed="${on}">${label}</button>`;
+  const rowsH=g.players.map(id=>{const out=!!e.bust[id];return `<div class="frow${out?' out':''}">
+    <div class="erow2"><span class="pn"><span class="dot" style="background:${pColor(id)}"></span>${h(pName(id))}</span>
+    <input type="number" inputmode="numeric" min="0" max="78" id="sc-${id}" data-id="${id}" value="${h(e.n[id]??'')}" placeholder="0" aria-label="Summe der Zahlenkarten ${h(pName(id))}" ${out?'disabled':''}>
+    <button class="bust${out?' on':''}" data-act="bust" data-id="${id}" aria-pressed="${out}">raus</button></div>
+    <div class="fcs">${chip(id,'x2','×2',e.x2===id,e.x2&&e.x2!==id)}${PLUS.map(p=>chip(id,'p'+p,'+'+p,e.plus[p]===id,e.plus[p]&&e.plus[p]!==id)).join('')}${chip(id,'f7','Flip 7',e.f7===id,e.f7&&e.f7!==id)}</div></div>`}).join('');
+  return `<section class="sheet pad stack" id="entry"><div class="row between"><h2>${editing?'Runde '+nr+' bearbeiten':'Runde '+nr+' eintragen'}</h2>${editing?'<button class="btn small" data-act="cancelEdit">Abbrechen</button>':''}</div>
+    <p class="help">Je Spieler die Summe der Zahlenkarten eintragen und die Sonderkarten antippen. „raus“ bei doppelter Zahl: dann 0 Punkte. ×2 und jede Plus-Karte gibt es nur einmal pro Runde.</p>
+    <div class="entry">${rowsH}</div><div class="preview" id="prev"></div>
+    <div class="row">${editing&&state.confirm==='delRound'?`<span class="warn">Runde löschen?</span><button class="btn danger" data-act="delRound">Ja</button><button class="btn" data-act="noConfirm">Nein</button>`:editing?'<button class="btn danger" data-act="askDelRound">Runde löschen</button>':''}<span style="flex:1"></span><button class="btn primary" data-act="saveRound" id="saveRound">${editing?'Änderung speichern':'Runde speichern'}</button></div></section>`;
+}
+function entryRound(g){const e=state.entry;const scores={};
+  for(const id of g.players){const raw=e.n[id];scores[id]={n:raw===''||raw==null?0:Math.max(0,Math.round(+raw)),x2:e.x2===id,plus:PLUS.filter(p=>e.plus[p]===id),f7:e.f7===id,bust:!!e.bust[id]};
+    if(scores[id].bust)Object.assign(scores[id],{n:0,x2:false,plus:[],f7:false})}
+  return {id:e.rid||uid(),scores}}
+function entryIssues(g){const e=state.entry,iss=[];
+  for(const id of g.players){const raw=e.n[id];if(!e.bust[id]&&raw!==''&&raw!=null&&(isNaN(+raw)||+raw<0||+raw>78))iss.push('Ungültige Summe bei '+pName(id)+' (0 bis 78).')}
+  if(g.players.every(id=>!e.bust[id]&&(e.n[id]===''||e.n[id]==null)))iss.push('Punkte eintragen.');
+  return iss}
+function renderPrev(){
+  const g=db.games.find(x=>x.id===state.entry?.gid);const P=document.getElementById('prev');if(!g||!P)return;
+  const iss=entryIssues(g);document.getElementById('saveRound').disabled=iss.length>0;
+  if(iss.length){P.innerHTML=iss.map(h).join(' ');return}
+  const r=entryRound(g),x=roundPts(g,r);
+  P.innerHTML='Diese Runde: '+g.players.map(id=>`<b>${h(pName(id))}</b> ${x.pts[id]}`).join(' · ');
+}
+
+/* ---------- Neues Spiel ---------- */
+function vSetup(){
+  const s=state.setup;
+  const chips=db.players.map(p=>{const i=s.players.indexOf(p.id);return `<button class="chip${i>=0?' on':''}" data-act="sp" data-id="${p.id}" aria-pressed="${i>=0}">${i>=0?`<span class="ord">${i+1}.</span>`:`<span class="dot" style="background:${pColor(p.id)}"></span>`}${h(p.name)}</button>`}).join('');
+  return `<section class="sheet pad stack"><h2>Neues Spiel</h2>
+    <span class="label">Wer spielt mit? (${s.players.length}/18, in Sitzreihenfolge antippen)</span>
+    <div class="chips">${chips||'<span class="help">Noch keine Spieler angelegt.</span>'}</div>
+    <div class="row"><input type="text" id="newPlayer" placeholder="Neuer Spieler" style="flex:1" aria-label="Neuer Spieler"><button class="btn small" data-act="addPlayer">Anlegen</button></div>
+    ${window.Backup.knownChips('flip7',db.players)}
+    <div class="row"><label class="label" for="target">Spielende ab</label><input type="number" id="target" inputmode="numeric" min="20" max="500" value="${s.target}" style="width:6rem"><span class="sub">Punkten</span></div>
+    ${s.players.length<2?'<p class="help">Mindestens 2 Spieler wählen.</p>':''}
+    <div class="row"><button class="btn" data-act="cancelSetup">Abbrechen</button><button class="btn primary" data-act="startGame" ${s.players.length<2?'disabled':''}>Spiel starten</button></div></section>
+    <section class="sheet pad stack"><span class="label">Wertung</span><p class="help">Zahlenkarten zusammenzählen, ×2 verdoppelt nur diese Summe, danach +2 bis +10 dazu. Sieben verschiedene Zahlen (Flip 7) bringen 15 Bonuspunkte. Wer eine Zahl doppelt hat, ist raus und bekommt 0. Das Spiel endet nach der Runde, in der jemand das Ziel erreicht; der höchste Stand gewinnt.</p></section>`;
+}
+
+/* ---------- Verlauf ---------- */
+function vVerlauf(){
+  const gs=sortedGames().reverse();
+  if(!gs.length)return `<section class="sheet empty">Noch keine Spiele.</section>`;
+  return `<section class="stack"><h2>Alle Spiele</h2>${gs.map(gameCard).join('')}</section>`;
+}
+
+/* ---------- Statistik ----------
+   Zählt alle Runden aller Spiele, auch aus Spielen, die noch offen sind.
+   Siege gibt es nur in beendeten Spielen. */
+function stats(){
+  const m={};const S=id=>m[id]??={id,games:0,open:0,fin:0,wins:0,rounds:0,sum:0,finSum:0,f7:0,bust:0,best:0};
+  for(const g of db.games){const s=gameState(g);
+    for(const x of s.rows)for(const id of g.players){const o=S(id),c=x.r.scores[id]||{};o.rounds++;o.sum+=x.pts[id];if(c.f7)o.f7++;if(c.bust)o.bust++;o.best=Math.max(o.best,x.pts[id])}
+    for(const id of g.players){const o=S(id);o.games++;if(s.over){o.fin++;o.finSum+=s.tot[id];if(s.winners.includes(id))o.wins++}else o.open++}}
+  const avgR=o=>o.rounds?o.sum/o.rounds:0;
+  return Object.values(m).filter(o=>o.games).sort((a,b)=>b.wins-a.wins||avgR(b)-avgR(a));
+}
+function vStatistik(){
+  const st=stats();if(!st.length)return `<section class="sheet empty">Nach der ersten Runde erscheint hier die Statistik.</section>`;
+  const fin=db.games.filter(g=>gameState(g).over).length,open=db.games.length-fin,rounds=db.games.reduce((a,g)=>a+g.rounds.length,0);
+  const rows=st.map(o=>`<tr><td style="font-family:var(--f-body)"><span class="dot" style="background:${pColor(o.id)}"></span> ${h(pName(o.id))}</td><td>${o.wins}<small>von ${o.fin}</small></td><td>${o.fin?Math.round(100*o.wins/o.fin)+' %':'–'}</td><td>${o.rounds?f1(o.sum/o.rounds):'–'}</td><td>${o.rounds?Math.round(100*o.bust/o.rounds)+' %':'–'}</td><td>${o.f7}</td><td>${o.best}</td></tr>`).join('');
+  return `<section class="stack"><div class="row between"><h2>Rangliste</h2><span class="sub">${db.games.length} Spiele · ${fin} beendet · ${open} offen · ${rounds} Runden</span></div>
+    <div class="sheet scroll"><table class="t"><thead><tr><th>Spieler</th><th>Siege</th><th>Quote</th><th>Ø Runde</th><th>Raus</th><th>Flip 7</th><th>Beste</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="help">Größer ist besser. <b>Siege</b> und <b>Quote</b> zählen nur beendete Spiele. <b>Ø Runde</b>, <b>Raus</b> (Anteil der Runden mit doppelter Zahl), <b>Flip 7</b> und <b>Beste</b> (höchste Rundenpunkte) rechnen alle Runden mit, auch aus offenen Spielen.</p></section>
+    <section class="sheet pad stack"><span class="label">Spieler umbenennen</span>
+      <div class="chips">${db.players.map(p=>`<button class="chip${p.id===state.player?' on':''}" data-act="pick" data-id="${p.id}">${h(p.name)}</button>`).join('')}</div>
+      ${state.player&&pById(state.player)?`<div class="row"><input type="text" id="rename" value="${h(pName(state.player))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div>`:'<p class="help">Spieler antippen.</p>'}</section>`;
+}
+
+/* ---------- Teilen ---------- */
+function summaryText(){
+  const st=stats();const g=sortedGames().reverse()[0];
+  let t=`🎴 Flip-7-Stand (${db.games.filter(x=>gameState(x).over).length} beendete Spiele)\n`;
+  st.forEach((o,i)=>t+=`${i+1}. ${pName(o.id)}: ${o.wins} von ${o.fin} gewonnen, Ø ${o.rounds?f1(o.sum/o.rounds):'–'} pro Runde\n`);
+  for(const o of openGames()){const s=gameState(o);t+=`\nOffenes Spiel (${fmtD(o.date)}): `+[...o.players].sort((a,b)=>s.tot[b]-s.tot[a]).map(id=>pName(id)+' '+s.tot[id]).join(', ')}
+  if(openGames().length)t+='\n';
+  return t;
+}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function encode(){const json=JSON.stringify({v:1,players:db.players,games:db.games,deleted:db.deleted,rules:db.rules});
+  try{if('CompressionStream' in window){const st=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'FLIP71:'+b64(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}
+  return 'FLIP70:'+b64(new TextEncoder().encode(json))}
+async function decode(text){
+  // nimmt FLIP7-Code, Flip-7-Datei und die Sicherung aller Spiele
+  const r=await window.Backup.parse(text);
+  if(!r.data.flip7)throw new Error('Diese Sicherung enthält keine Flip-7-Daten.');
+  return r.data.flip7;
+}
+function merge(inc,mode){
+  if(mode==='replace'||db.example){db={v:1,players:inc.players,games:inc.games,deleted:inc.deleted||[],rules:{target:200,...(inc.rules||{})}};return `Übernommen: ${inc.games.length} Spiele`}
+  const map={};let np=0,add=0,upd=0;
+  for(const p of inc.players){if(pById(p.id)){map[p.id]=p.id;continue}const same=db.players.find(q=>q.name.trim().toLowerCase()===p.name.trim().toLowerCase());if(same)map[p.id]=same.id;else{db.players.push({id:p.id,name:p.name});map[p.id]=p.id;np++}}
+  const del=new Set([...db.deleted,...(inc.deleted||[])]);db.deleted=[...del];
+  for(const g0 of inc.games){if(del.has(g0.id))continue;const mp=i=>map[i]||i;
+    const g={...g0,players:g0.players.map(mp),rounds:g0.rounds.map(r=>({...r,closer:r.closer?mp(r.closer):null,scores:Object.fromEntries(Object.entries(r.scores).map(([k,v])=>[mp(k),v]))}))};
+    const i=db.games.findIndex(x=>x.id===g.id);if(i<0){db.games.push(g);add++}else if((g.upd||0)>(db.games[i].upd||0)){db.games[i]=g;upd++}}
+  db.games=db.games.filter(g=>!del.has(g.id));
+  return `${add} neu, ${upd} aktualisiert, ${np} neue Spieler`;
+}
+function vTeilen(){
+  const imp=state.imp;let box='';
+  if(imp&&imp.data)box=`<div class="sheet pad stack" style="border-color:var(--acc)"><b>Gefunden: ${imp.data.games.length} Spiele, ${imp.data.players.length} Spieler</b><span class="help">Zusammenführen fügt neue Spiele und Runden hinzu. Ersetzen überschreibt alles auf diesem Handy.</span>
+    <div class="row"><button class="btn primary" data-act="doImport" data-mode="merge">Zusammenführen</button><button class="btn danger" data-act="doImport" data-mode="replace">Alles ersetzen</button><button class="btn" data-act="cancelImport">Abbrechen</button></div></div>`;
+  else if(imp&&imp.err)box=`<p class="warn">${h(imp.err)}</p>`;
+  return `<section class="stack"><h2>Stand verschicken und sichern</h2><p class="help">Die Nachricht enthält den Stand zum Lesen und einen Import-Code. Wer die App auch nutzt, fügt die ganze Nachricht unten ein. „Als Datei speichern“ legt eine Sicherungsdatei nur für Flip 7 an; alle Spiele zusammen sichert die Startseite.</p>
+    <div class="sheet pad stack"><textarea id="exportText" readonly aria-label="Nachricht zum Verschicken">Wird erstellt …</textarea>
+    <div class="row"><button class="btn primary" data-act="copy">Nachricht kopieren</button><button class="btn" data-act="saveFile">Als Datei speichern</button><a class="btn" id="waLink" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">In WhatsApp öffnen</a></div><span class="sub" id="waHint"></span></div></section>
+    <section class="stack"><h2>Stand übernehmen</h2><div class="sheet pad stack"><textarea id="importText" placeholder="Nachricht mit „FLIP71:…“ oder „SPIELE1:…“ hier einfügen" aria-label="Import-Code einfügen"></textarea>
+    <div class="row"><button class="btn primary" data-act="readImport">Prüfen</button><label class="btn" for="importFile" style="display:inline-flex;align-items:center">Datei wählen</label><input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" hidden></div>${box}</div></section>
+    <section class="sheet pad stack"><span class="label">Daten auf diesem Handy</span>${state.confirm==='wipe'?`<div class="row"><span class="warn">Alle Flip-7-Spiele und Spieler löschen?</span><button class="btn danger small" data-act="wipe">Ja, löschen</button><button class="btn small" data-act="noConfirm">Abbrechen</button></div>`:`<div><button class="btn danger small" data-act="askWipe">Alle Flip-7-Daten löschen</button></div>`}</section>`;
+}
+async function fillExport(){const ta=document.getElementById('exportText');if(!ta)return;const code=await encode();const msg=summaryText()+'\nImport-Code für die Spieleabend-App:\n'+code;ta.value=msg;
+  const url='https://wa.me/?text='+encodeURIComponent(msg);const wa=document.getElementById('waLink'),hint=document.getElementById('waHint');
+  if(url.length<7000){wa.href=url;hint.textContent=code.length+' Zeichen Code'}else{wa.href='https://wa.me/?text='+encodeURIComponent(summaryText());hint.textContent='Code zu lang für den direkten Link: bitte kopieren und in WhatsApp einfügen.'}}
+
+/* ---------- Ereignisse ---------- */
+function toast(t){const T=document.getElementById('toast');T.textContent=t;T.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>T.hidden=true,2400)}
+function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
+function addPlayer(name){name=name.trim();if(!name)return null;if(db.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast(name+' gibt es schon');return null}const p={id:uid(),name};db.players.push(p);save();return p}
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){state.tab=t.dataset.tab;state.confirm=null;state.gameId=null;render();window.scrollTo(0,0);return}
+  const a=t.dataset.act,g=state.entry?db.games.find(x=>x.id===state.entry.gid):null;
+  switch(a){
+    case 'plusRound':{const o=openGames();if(!o.length&&!state.setup){t.dataset.same='';}
+      if(o.length){state.tab='spiel';state.setup=null;if(!state.gameId||!o.some(x=>x.id===state.gameId))state.gameId=o[0].id;render();renderPrev();const en=document.getElementById('entry');if(en){en.scrollIntoView({block:'start'});en.querySelector('input')?.focus({preventScroll:true})}break}}
+    case 'newGame':{const same=t.dataset.same?db.games.find(x=>x.id===t.dataset.same):null;const last=sortedGames().pop();
+      state.setup={players:same?[...same.players]:last?[...last.players]:[],target:db.rules.target};state.tab='spiel';state.gameId=null;render();window.scrollTo(0,0);break}
+    case 'sp':{const s=state.setup,i=s.players.indexOf(t.dataset.id);if(i>=0)s.players.splice(i,1);else if(s.players.length<18)s.players.push(t.dataset.id);else{toast('Höchstens 18 Spieler');break}keepScroll(render);break}
+    case 'addKnown':{const p=addPlayer(t.dataset.name);if(p){if(state.setup&&state.setup.players.length<18)state.setup.players.push(p.id);keepScroll(render)}break}
+    case 'addPlayer':{const p=addPlayer(document.getElementById('newPlayer').value);if(p){if(state.setup&&state.setup.players.length<18)state.setup.players.push(p.id);render()}break}
+    case 'cancelSetup':state.setup=null;render();break;
+    case 'startGame':{const s=state.setup;const tg=Math.max(20,Math.min(1000,+document.getElementById('target').value||200));db.rules.target=tg;
+      const ng={id:uid(),date:today(),players:[...s.players],target:tg,rounds:[],upd:Date.now()};db.games.push(ng);save();state.setup=null;state.entry=null;state.gameId=ng.id;render();window.scrollTo(0,0);toast('Los geht’s');break}
+    case 'openGame':state.gameId=t.dataset.id;state.tab='spiel';state.entry=null;state.confirm=null;render();window.scrollTo(0,0);break;
+    case 'closeGame':state.gameId=null;state.entry=null;state.confirm=null;render();window.scrollTo(0,0);break;
+    case 'askEndGame':state.confirm='endGame';keepScroll(render);renderPrev();break;
+    case 'endGame':{const x=db.games.find(o=>o.id===t.dataset.id);x.ended=true;x.upd=Date.now();save();state.confirm=null;state.entry=null;render();window.scrollTo(0,0);toast('Spiel beendet');break}
+    case 'reopen':{const x=db.games.find(o=>o.id===t.dataset.id);delete x.ended;x.upd=Date.now();save();render();toast('Spiel wieder offen');break}
+    case 'bust':{const id=t.dataset.id,e=state.entry;e.bust[id]=!e.bust[id];if(e.bust[id]){if(e.x2===id)e.x2=null;if(e.f7===id)e.f7=null;for(const p of PLUS)if(e.plus[p]===id)delete e.plus[p]}keepScroll(render);renderPrev();break}
+    case 'fc':{const id=t.dataset.id,k=t.dataset.k,e=state.entry;if(e.bust[id])break;
+      if(k==='x2')e.x2=e.x2===id?null:id;else if(k==='f7')e.f7=e.f7===id?null:id;else{const p=+k.slice(1);if(e.plus[p]===id)delete e.plus[p];else e.plus[p]=id}
+      keepScroll(render);renderPrev();break}
+    case 'saveRound':{if(!g||entryIssues(g).length)break;const r=entryRound(g);const i=g.rounds.findIndex(x=>x.id===r.id);if(i>=0)g.rounds[i]=r;else g.rounds.push(r);g.upd=Date.now();save();
+      const was=!!state.entry.rid;state.entry=null;state.confirm=null;state.gameId=g.id;keepScroll(render);const s=gameState(g);renderPrev();toast(s.over?'Spiel beendet':was?'Runde geändert':'Runde gespeichert');break}
+    case 'editRound':{const gg=db.games.find(x=>x.id===t.dataset.gid),r=gg.rounds.find(x=>x.id===t.dataset.rid);
+      state.gameId=gg.id;state.entry={gid:gg.id,rid:r.id,n:{},bust:{},x2:null,f7:null,plus:{}};for(const id of gg.players){const c=r.scores[id]||{};state.entry.n[id]=c.bust?'':String(c.n??'');if(c.bust)state.entry.bust[id]=true;if(c.x2)state.entry.x2=id;if(c.f7)state.entry.f7=id;for(const p of c.plus||[])state.entry.plus[p]=id}
+      state.confirm=null;render();renderPrev();document.getElementById('entry')?.scrollIntoView({block:'start'});break}
+    case 'cancelEdit':state.entry=null;state.confirm=null;keepScroll(render);renderPrev();break;
+    case 'askDelRound':state.confirm='delRound';keepScroll(render);renderPrev();break;
+    case 'delRound':g.rounds=g.rounds.filter(r=>r.id!==state.entry.rid);g.upd=Date.now();save();state.entry=null;state.confirm=null;render();toast('Runde gelöscht');break;
+    case 'askDelGame':state.confirm='delGame';keepScroll(render);break;
+    case 'delGame':db.games=db.games.filter(x=>x.id!==t.dataset.id);db.deleted.push(t.dataset.id);save();state.confirm=null;state.gameId=null;state.entry=null;render();toast('Spiel gelöscht');break;
+    case 'noConfirm':state.confirm=null;keepScroll(render);renderPrev();break;
+    case 'pick':state.player=t.dataset.id;keepScroll(render);break;
+    case 'rename':{const v=document.getElementById('rename').value.trim();if(v){pById(state.player).name=v;save();keepScroll(render);toast('Umbenannt')}break}
+    case 'clearExample':db=blank();save();state.entry=null;state.gameId=null;state.setup={players:[],target:100};state.tab='spiel';render();toast('Leer. Jetzt Spieler anlegen.');break;
+    case 'copy':{const ta=document.getElementById('exportText');try{await navigator.clipboard.writeText(ta.value);toast('Kopiert. Jetzt in WhatsApp einfügen.')}catch(e){ta.focus();ta.select();toast('Text markiert, bitte selbst kopieren')}break}
+    case 'saveFile':{const r=await window.Backup.saveFile('flip7-sicherung-'+today()+'.json',window.Backup.gameFile('flip7',db));if(r.msg)toast(r.msg);break}
+    case 'readImport':{const v=document.getElementById('importText').value;try{state.imp={data:await decode(v)}}catch(e){state.imp={err:e.message}}render();document.getElementById('importText').value=v;break}
+    case 'doImport':{const msg=merge(state.imp.data,t.dataset.mode);save();state.imp=null;render();toast(msg);break}
+    case 'cancelImport':state.imp=null;render();break;
+    case 'askWipe':state.confirm='wipe';keepScroll(render);break;
+    case 'wipe':db=blank();save();state.confirm=null;render();toast('Alles gelöscht');break;
+  }
+});
+document.addEventListener('input',e=>{const id=e.target.dataset.id;if(state.entry&&id&&e.target.id==='sc-'+id){state.entry.n[id]=e.target.value;renderPrev()}});
+document.addEventListener('change',async e=>{  if(e.target.id==='importFile'&&e.target.files[0]){const txt=await e.target.files[0].text();try{state.imp={data:await decode(txt)}}catch(err){state.imp={err:err.message}}render()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.closest('tr.click'))e.target.closest('tr.click').click();
+  if(e.key==='Enter'&&e.target.id==='newPlayer')document.querySelector('[data-act=addPlayer]').click();
+  if(e.key==='Enter'&&e.target.id?.startsWith('sc-')){const ins=[...document.querySelectorAll('.erow input')];const i=ins.indexOf(e.target);if(i<ins.length-1)ins[i+1].focus();else e.target.blur()}
+});
+render();renderPrev();
+if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

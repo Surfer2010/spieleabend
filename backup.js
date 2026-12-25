@@ -6,8 +6,10 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.5.0', VERSION_DATE = '2026-12-23';
+  const VERSION = '2.6.0', VERSION_DATE = '2026-12-25';
   const CHANGES = [
+    ['2.6.0', 'Neues Spiel: Flip 7 mit ×2, Plus-Karten, Flip-7-Bonus, Ausscheiden und Spielende ab 200.'],
+    ['2.5.1', 'Cloud-Einrichtung kompakter.'],
     ['2.5.0', 'Einheitliche Menüführung: alle Spiele mit Stand · Verlauf · + · Auswertung · Teilen. DOG komplett im neuen Stil, mit Spieler-Auswertung, Serien und Partnerbilanz.'],
     ['2.4.0', 'Profile mit eigener Farbe und eigener Sicherung. Gemeinsamer Familien-Block in der Cloud, den alle Handys automatisch abgleichen. Frühere Stände zurückholen. Update-Knopf.'],
     ['2.3.0', 'Cloud-Sicherung per QR-Code auf weiteren Handys einrichten.'],
@@ -20,6 +22,7 @@ window.Backup = (() => {
     dog:   { key: 'dog-ergebnisliste-v1', name: 'DOG',        prefix: 'DOG',   format: 'dog-ergebnisliste', list: 'matches', one: 'Partie', many: 'Partien' },
     skyjo: { key: 'skyjo.v1',             name: 'Skyjo',      prefix: 'SKYJO', format: 'skyjo',             list: 'games',   one: 'Spiel',  many: 'Spiele'  },
     everdell: { key: 'everdell.v1',       name: 'Everdell',   prefix: 'EVERDELL', format: 'everdell',       list: 'games',   one: 'Partie', many: 'Partien' },
+    flip7: { key: 'flip7.v1',             name: 'Flip 7',     prefix: 'FLIP7', format: 'flip7',             list: 'games',   one: 'Spiel',  many: 'Spiele'  },
     dominion: { key: 'dominion.v1',       name: 'Dominion',   prefix: 'DOMINION', format: 'dominion',       list: 'games',   one: 'Partie', many: 'Partien' },
   };
   const IDS = Object.keys(GAMES);
@@ -87,10 +90,10 @@ window.Backup = (() => {
   async function parse(text) {
     text = String(text || '').trim();
     if (!text) throw new Error('Nichts eingefügt.');
-    const m = text.replace(/\s+/g, '').match(/(SPIELE|DOKO|DOG|SKYJO|EVERDELL|DOMINION)([01]):([A-Za-z0-9_-]+)/);
+    const m = text.replace(/\s+/g, '').match(/(SPIELE|DOKO|DOG|SKYJO|EVERDELL|DOMINION|FLIP7)([01]):([A-Za-z0-9_-]+)/);
     let obj, hint = null;
-    if (m) { obj = await unpackCode(m); hint = { SPIELE: null, DOKO: 'doko', DOG: 'dog', SKYJO: 'skyjo', EVERDELL: 'everdell', DOMINION: 'dominion' }[m[1]] }
-    else { try { obj = JSON.parse(text) } catch (e) { throw new Error('Keine Sicherung erkannt. Erwartet wird eine Sicherungsdatei oder ein Text, der mit DOKO1:, DOG1:, SKYJO1:, EVERDELL1:, DOMINION1: oder SPIELE1: beginnt.') } }
+    if (m) { obj = await unpackCode(m); hint = { SPIELE: null, DOKO: 'doko', DOG: 'dog', SKYJO: 'skyjo', EVERDELL: 'everdell', DOMINION: 'dominion', FLIP7: 'flip7' }[m[1]] }
+    else { try { obj = JSON.parse(text) } catch (e) { throw new Error('Keine Sicherung erkannt. Erwartet wird eine Sicherungsdatei oder ein Text, der mit DOKO1:, DOG1:, SKYJO1:, EVERDELL1:, DOMINION1:, FLIP71: oder SPIELE1: beginnt.') } }
     const out = { created: obj.created || obj.exportedAt || null, data: {} };
     if (obj && obj.format === 'spieleabend-backup' && obj.data) {
       for (const id of IDS) { const d = obj.data[GAMES[id].key]; if (d) { if (!valid(id, d)) throw new Error(`Die ${GAMES[id].name}-Daten in der Sicherung sind beschädigt.`); out.data[id] = d } }
@@ -131,6 +134,7 @@ window.Backup = (() => {
     dog: m => x => ({ ...x, a: x.a.map(m), b: x.b.map(m) }),
     everdell: m => g => ({ ...g, players: g.players.map(m), scores: Object.fromEntries(Object.entries(g.scores || {}).map(([k, v]) => [m(k), v])), tie: Object.fromEntries(Object.entries(g.tie || {}).map(([k, v]) => [m(k), v])) }),
     dominion: m => g => ({ ...g, players: g.players.map(m), scores: Object.fromEntries(Object.entries(g.scores || {}).map(([k, v]) => [m(k), v])), tie: Object.fromEntries(Object.entries(g.tie || {}).map(([k, v]) => [m(k), v])) }),
+    flip7: m => g => ({ ...g, players: g.players.map(m), rounds: (g.rounds || []).map(r => ({ ...r, scores: Object.fromEntries(Object.entries(r.scores || {}).map(([k, v]) => [m(k), v])) })) }),
     skyjo: m => g => ({ ...g, players: g.players.map(m), rounds: (g.rounds || []).map(r => ({ ...r, closer: r.closer ? m(r.closer) : null, scores: Object.fromEntries(Object.entries(r.scores || {}).map(([k, v]) => [m(k), v])) })) }),
   };
   // Ergebnis: {data, msg}. Lokale Beispieldaten werden einfach ersetzt.

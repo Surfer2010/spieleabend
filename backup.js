@@ -6,8 +6,9 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.7.2', VERSION_DATE = '2026-12-26';
+  const VERSION = '2.8.0', VERSION_DATE = '2026-12-26';
   const CHANGES = [
+    ['2.8.0', 'Doppelkopf: Regelblatt direkt in der App, Zählweise separat einstellbar, neuer Überblick (Re/Kontra, Ansagen, Fuchs …). Alle Spiele: Spieler löschen mit Rückfrage.'],
     ['2.7.2', 'Doppelkopf: Regelblatt als PDF im Reiter Regeln.'],
     ['2.7.1', 'Doppelkopf: Verschmeiß-Regeln im Solo bestätigt.'],
     ['2.7.0', 'Doppelkopf: Verschmissen erfassen, Punkte nach Hausregel verteilt.'],
@@ -113,7 +114,10 @@ window.Backup = (() => {
   // Spieler: gleiche ID oder gleicher Name gelten als dieselbe Person
   function mapPlayers(local, inc) {
     const map = {}; let added = 0;
+    const gone = new Set([...(local.deleted || []), ...(inc.deleted || [])]);
+    local.players = local.players.filter(q => !gone.has(q.id));
     for (const p of inc.players || []) {
+      if (gone.has(p.id)) continue;
       if (local.players.some(q => q.id === p.id)) { map[p.id] = p.id; continue }
       const same = local.players.find(q => q.name.trim().toLowerCase() === String(p.name).trim().toLowerCase());
       if (same) map[p.id] = same.id; else { local.players.push({ id: p.id, name: p.name }); map[p.id] = p.id; added++ }
@@ -149,6 +153,30 @@ window.Backup = (() => {
     const r = mergeList(out, inc, GAMES[id].list, CONV[id](m));
     if (inc.rules && (inc.rulesUpd || 0) > (out.rulesUpd || 0)) { out.rules = inc.rules; out.rulesUpd = inc.rulesUpd }
     return { data: out, msg: `${GAMES[id].name}: ${r.add} neu, ${r.upd} aktualisiert, ${added} neue Spieler` };
+  }
+  /* ---------- Spieler löschen ---------- */
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const inItem = (id, x, pid) => (id === 'dog' ? [...(x.a || []), ...(x.b || [])] : (x.players || [])).includes(pid);
+  function playerItems(id, d, pid) { return (d[GAMES[id].list] || []).filter(x => inItem(id, x, pid)) }
+  // Entfernt den Spieler samt seiner Spiele; alles landet in der Löschliste, damit Abgleich und Zusammenführen es nicht zurückholen.
+  function removePlayer(id, d, pid) {
+    snapshot('vor dem Löschen eines Spielers');
+    const L = GAMES[id].list, gone = playerItems(id, d, pid).map(x => x.id);
+    d[L] = d[L].filter(x => !gone.includes(x.id));
+    d.players = d.players.filter(p => p.id !== pid);
+    d.deleted = [...new Set([...(d.deleted || []), ...gone, pid])];
+    return gone.length;
+  }
+  // Knopf bzw. Rückfrage; die Seite reagiert auf data-act askDelP / delP / noDelP
+  function delPlayerUI(id, d, pid, asking) {
+    if (!pid) return '';
+    const p = d.players.find(x => x.id === pid); if (!p) return '';
+    const n = playerItems(id, d, pid).length, nm = esc(p.name), w = [GAMES[id].one, GAMES[id].many.replace(/e$/, 'en')];
+    if (!asking) return `<div class="row"><button class="btn small danger" data-act="askDelP">Spieler löschen</button></div>`;
+    return `<div class="delp stack" style="border:1px solid var(--danger,#b3261e);border-radius:12px;padding:10px;gap:8px">
+      <span class="warn"><b>${nm}</b> löschen?${n ? ` ${nm} kommt in <b>${n} ${n === 1 ? w[0] : w[1]}</b> vor. ${n === 1 ? 'Es wird' : 'Sie werden'} mit gelöscht, das ändert auch Stand und Statistik der anderen.` : ' Kein Eintrag ist betroffen.'}</span>
+      <span class="help" style="margin:0">Rückgängig machen geht über die Startseite unter „Frühere Stände“.</span>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small danger" data-act="delP">${n ? `Ja, mit ${n} ${n === 1 ? w[0] : w[1]} löschen` : 'Ja, löschen'}</button><button class="btn small" data-act="noDelP">Abbrechen</button></div></div>`;
   }
   function replace(id, inc) { return { data: clean(id, inc), msg: `${GAMES[id].name}: ersetzt (${count(id, inc)})` } }
 
@@ -353,5 +381,5 @@ window.Backup = (() => {
   const start = () => { showProfile(); setTimeout(() => runSync('start'), 400) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  return { profiles, saveProfiles, profile, key, profileKeys, PCOLORS, STYLES, slug, snapshot, snapshots, restoreSnapshot, runSync, syncState, checkUpdate, doUpdate, lsGet, lsSet, VERSION, VERSION_DATE, CHANGES, cloud, knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
+  return { playerItems, removePlayer, delPlayerUI, profiles, saveProfiles, profile, key, profileKeys, PCOLORS, STYLES, slug, snapshot, snapshots, restoreSnapshot, runSync, syncState, checkUpdate, doUpdate, lsGet, lsSet, VERSION, VERSION_DATE, CHANGES, cloud, knownNames, knownChips, GAMES, IDS, inFrame, read, write, valid, count, parse, merge, replace, pack, gameFile, allFile, saveFile, copyText, stamp };
 })();

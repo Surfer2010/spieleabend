@@ -230,10 +230,10 @@ function vAuswertung(){
     ${S.pairs.map(q=>`<tr><td>${h(q.ids.map(name).join(' + '))}</td><td>${q.w+q.l}</td><td>${q.w}</td><td>${pct(q.w,q.w+q.l)}</td></tr>`).join('')}</tbody></table></div></section>`+playersAdmin();
 }
 function playersAdmin(){
-  const sel=ui.player&&state.players.some(p=>p.id===ui.player)?ui.player:null,used=sel&&state.matches.some(m=>[...m.a,...m.b].includes(sel));
+  const sel=ui.player&&state.players.some(p=>p.id===ui.player)?ui.player:null;
   return `<section class="sheet pad stack"><span class="label">Spieler verwalten</span>
     <div class="chips">${state.players.map(p=>`<button class="chip${p.id===sel?' on':''}" data-act="pick" data-id="${h(p.id)}">${h(p.name)}</button>`).join('')||'<span class="help">Noch keine Spieler.</span>'}</div>
-    ${sel?`<div class="row"><input type="text" id="rename" value="${h(name(sel))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button>${used?'':`<button class="btn small danger" data-act="delPlayer">Entfernen</button>`}</div>`:''}
+    ${sel?`<div class="row"><input type="text" id="rename" value="${h(name(sel))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div>${window.Backup.delPlayerUI('dog',state,sel,ui.delP===sel)}`:''}
     <div class="row"><input type="text" id="newPlayer" placeholder="Neuer Spieler" style="flex:1" aria-label="Neuer Spieler"><button class="btn small" data-act="addPlayer">Anlegen</button></div>
     ${window.Backup.knownChips('dog',state.players)}</section>`;
 }
@@ -348,7 +348,9 @@ document.addEventListener('click',async ev=>{
     case 'addKnown':{const p=addPlayer(t.dataset.name);if(p){if(f){if(f.a.length<2)f.a.push(p.id);else if(f.b.length<2)f.b.push(p.id)}keep(render)}break}
     case 'pick':ui.player=t.dataset.id;if(ui.tab!=='auswertung'){ui.tab='auswertung';render();scrollTo(0,0)}else keep(render);break;
     case 'rename':{const v=$('rename').value.trim();if(!v)break;if(state.players.some(p=>p.id!==ui.player&&p.name.toLocaleLowerCase()===v.toLocaleLowerCase())){toast('Name bereits vergeben');break}state.players.find(p=>p.id===ui.player).name=v;persist();keep(render);toast('Umbenannt');break}
-    case 'delPlayer':state.players=state.players.filter(p=>p.id!==ui.player);ui.player=null;persist();keep(render);break;
+    case 'askDelP':ui.delP=ui.player;keep(render);break;
+    case 'noDelP':ui.delP=null;keep(render);break;
+    case 'delP':{const n=window.Backup.removePlayer('dog',state,ui.delP);ui.delP=null;ui.player=null;persist();keep(render);toast(n?`Spieler und ${n} Partien gelöscht`:'Spieler gelöscht');break}
     case 'copy':toast(await window.Backup.copyText($('exportText').value,$('exportText')));break;
     case 'saveFile':{const r=await window.Backup.saveFile('dog-sicherung-'+new Date().toISOString().slice(0,10)+'.json',window.Backup.gameFile('dog',state));toast(r.msg);break}
     case 'report':shareReport(false);break;

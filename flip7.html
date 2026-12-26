@@ -309,9 +309,9 @@ function vStatistik(){
   return `<section class="stack"><div class="row between"><h2>Rangliste</h2><span class="sub">${db.games.length} Spiele · ${fin} beendet · ${open} offen · ${rounds} Runden</span></div>
     <div class="sheet scroll"><table class="t"><thead><tr><th>Spieler</th><th>Siege</th><th>Quote</th><th>Ø Runde</th><th>Raus</th><th>Flip 7</th><th>Beste</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="help">Größer ist besser. <b>Siege</b> und <b>Quote</b> zählen nur beendete Spiele. <b>Ø Runde</b>, <b>Raus</b> (Anteil der Runden mit doppelter Zahl), <b>Flip 7</b> und <b>Beste</b> (höchste Rundenpunkte) rechnen alle Runden mit, auch aus offenen Spielen.</p></section>
-    <section class="sheet pad stack"><span class="label">Spieler umbenennen</span>
+    <section class="sheet pad stack"><span class="label">Spieler verwalten</span>
       <div class="chips">${db.players.map(p=>`<button class="chip${p.id===state.player?' on':''}" data-act="pick" data-id="${p.id}">${h(p.name)}</button>`).join('')}</div>
-      ${state.player&&pById(state.player)?`<div class="row"><input type="text" id="rename" value="${h(pName(state.player))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div>`:'<p class="help">Spieler antippen.</p>'}</section>`;
+      ${state.player&&pById(state.player)?`<div class="row"><input type="text" id="rename" value="${h(pName(state.player))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div>${window.Backup.delPlayerUI('flip7',db,state.player,state.delP===state.player)}`:'<p class="help">Spieler antippen, um ihn umzubenennen oder zu löschen.</p>'}</section>`;
 }
 
 /* ---------- Teilen ---------- */
@@ -337,6 +337,7 @@ async function decode(text){
 function merge(inc,mode){
   if(mode==='replace'||db.example){db={v:1,players:inc.players,games:inc.games,deleted:inc.deleted||[],rules:{target:200,...(inc.rules||{})}};return `Übernommen: ${inc.games.length} Spiele`}
   const map={};let np=0,add=0,upd=0;
+  {const gone=new Set([...(db.deleted||[]),...(inc.deleted||[])]);db.players=db.players.filter(q=>!gone.has(q.id));inc={...inc,players:inc.players.filter(q=>!gone.has(q.id))}}
   for(const p of inc.players){if(pById(p.id)){map[p.id]=p.id;continue}const same=db.players.find(q=>q.name.trim().toLowerCase()===p.name.trim().toLowerCase());if(same)map[p.id]=same.id;else{db.players.push({id:p.id,name:p.name});map[p.id]=p.id;np++}}
   const del=new Set([...db.deleted,...(inc.deleted||[])]);db.deleted=[...del];
   for(const g0 of inc.games){if(del.has(g0.id))continue;const mp=i=>map[i]||i;
@@ -401,6 +402,9 @@ document.addEventListener('click',async ev=>{
     case 'delGame':db.games=db.games.filter(x=>x.id!==t.dataset.id);db.deleted.push(t.dataset.id);save();state.confirm=null;state.gameId=null;state.entry=null;render();toast('Spiel gelöscht');break;
     case 'noConfirm':state.confirm=null;keepScroll(render);renderPrev();break;
     case 'pick':state.player=t.dataset.id;keepScroll(render);break;
+    case 'askDelP':state.delP=state.player;keepScroll(render);break;
+    case 'noDelP':state.delP=null;keepScroll(render);break;
+    case 'delP':{const n=window.Backup.removePlayer('flip7',db,state.delP);state.delP=null;state.player=null;save();render();toast(n?`Spieler und ${n} Spiele gelöscht`:'Spieler gelöscht');break}
     case 'rename':{const v=document.getElementById('rename').value.trim();if(v){pById(state.player).name=v;save();keepScroll(render);toast('Umbenannt')}break}
     case 'clearExample':db=blank();save();state.entry=null;state.gameId=null;state.setup={players:[],target:100};state.tab='spiel';render();toast('Leer. Jetzt Spieler anlegen.');break;
     case 'copy':{const ta=document.getElementById('exportText');try{await navigator.clipboard.writeText(ta.value);toast('Kopiert. Jetzt in WhatsApp einfügen.')}catch(e){ta.focus();ta.select();toast('Text markiert, bitte selbst kopieren')}break}

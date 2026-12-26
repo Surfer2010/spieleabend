@@ -254,7 +254,7 @@ function stats(){
   return Object.values(m).sort((a,b)=>b.wins-a.wins||b.sum/b.n-a.sum/a.n);
 }
 function vStatistik(){
-  const st=stats();if(!st.length)return `<section class="sheet empty">Nach der ersten Partie erscheint hier die Statistik.</section>`;
+  const st=stats();if(!st.length)return `<section class="sheet empty">Nach der ersten Partie erscheint hier die Statistik.</section>`+manageBox();
   const best=db.games.reduce((b,g)=>{const r=ranking(g);for(const id of g.players)if(!b||r.T[id]>b.t)b={t:r.T[id],id,g};return b},null);
   if(!state.player||!st.some(o=>o.id===state.player))state.player=st[0].id;
   const o=st.find(x=>x.id===state.player);
@@ -270,7 +270,14 @@ function vStatistik(){
     <div class="sheet pad stack"><span class="label">Woher die Punkte kommen (Ø Punkte je Partie)</span><div class="bars">
     ${used.map(c=>{const v=o.cat[c.k]/o.n,a=avgAll(c.k);return `<div><span>${c.l}</span><span><span class="b" style="width:${Math.max(0,100*v/maxBar)}%;background:${c.c}"></span><span class="b" style="width:${Math.max(0,100*a/maxBar)}%;background:var(--line);height:4px;margin-top:3px"></span></span><b>${f1(v)}</b></div>`}).join('')}</div>
     <p class="help">Farbiger Balken: ${h(pName(o.id))}. Grauer Strich: Schnitt aller Spieler.</p></div></section>
-    <section class="sheet pad stack"><span class="label">Spieler verwalten</span><div class="row"><input type="text" id="rename" value="${h(pName(o.id))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button></div></section>`;
+`+manageBox();
+}
+function manageBox(){
+  if(!db.players.length)return '';
+  const sel=state.mp&&pById(state.mp)?state.mp:null;
+  return `<section class="sheet pad stack"><span class="label">Spieler verwalten</span>
+    <div class="chips">${db.players.map(p=>`<button class="chip${p.id===sel?' on':''}" data-act="mpick" data-id="${p.id}">${h(p.name)}</button>`).join('')}</div>
+    ${sel?`<div class="row"><input type="text" id="mrename" value="${h(pName(sel))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="mrename">Umbenennen</button></div>${window.Backup.delPlayerUI('dominion',db,sel,state.delP===sel)}`:'<p class="help">Spieler antippen, um ihn umzubenennen oder zu löschen.</p>'}</section>`;
 }
 
 /* ---------- Teilen & Sichern ---------- */
@@ -314,6 +321,11 @@ document.addEventListener('click',async ev=>{
     case 'delGame':db.games=db.games.filter(x=>x.id!==f.id);db.deleted.push(f.id);save();state.form=null;state.confirm=null;state.tab='verlauf';render();toast('Partie gelöscht');break;
     case 'noConfirm':state.confirm=null;keepScroll(render);break;
     case 'pick':state.player=t.dataset.id;keepScroll(render);break;
+    case 'mpick':state.mp=state.mp===t.dataset.id?null:t.dataset.id;state.delP=null;keepScroll(render);break;
+    case 'mrename':{const v=document.getElementById('mrename').value.trim();if(v){pById(state.mp).name=v;save();keepScroll(render);toast('Umbenannt')}break}
+    case 'askDelP':state.delP=state.mp;keepScroll(render);break;
+    case 'noDelP':state.delP=null;keepScroll(render);break;
+    case 'delP':{const n=window.Backup.removePlayer('dominion',db,state.delP);if(state.player===state.delP)state.player=null;state.delP=null;state.mp=null;save();render();toast(n?`Spieler und ${n} Partien gelöscht`:'Spieler gelöscht');break}
     case 'rename':{const v=document.getElementById('rename').value.trim();if(v){pById(state.player).name=v;save();keepScroll(render);toast('Umbenannt')}break}
     case 'clearExample':db=blank();save();state.form=newForm();state.view=null;state.tab='wertung';render();toast('Leer. Jetzt Spieler anlegen.');break;
     case 'copy':{toast(await window.Backup.copyText(document.getElementById('exportText').value,document.getElementById('exportText')));break}

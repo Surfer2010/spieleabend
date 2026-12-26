@@ -58,6 +58,11 @@ h2{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0;text-
 .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r)}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ko-soft);border:1px dashed var(--ko);border-radius:var(--r);padding:10px 14px;font-size:.92rem}
+.bar2{display:flex;height:30px;border-radius:999px;overflow:hidden;font-weight:700;font-size:.85rem}.bar2>span{display:flex;align-items:center;justify-content:center;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}.bar2 .re{background:var(--re);color:var(--re-soft)}.bar2 .ko{background:var(--ko);color:var(--ko-soft)}.bar2 .no{background:#999}
+.rbsheet h3{margin:14px 0 2px;font-size:1.05rem;color:var(--re)}.rbsheet p{margin:0;line-height:1.45}.rbsheet table.rb{width:100%;table-layout:fixed}.rbsheet table.rb td,.rbsheet table.rb th{white-space:normal;vertical-align:top;overflow-wrap:break-word;hyphens:auto}.rbsheet table.rb td:first-child,.rbsheet table.rb th:first-child{width:46%}.rbsheet table.rb.kv2 td:first-child{width:36%}.rbsheet table.rb.c4 td:first-child,.rbsheet table.rb.c4 th:first-child{width:34%}.rbsheet table.rb.c4{font-size:.88rem}
+.rbnote{border-left:4px solid var(--ko);background:var(--ko-soft);border-radius:10px;padding:10px 12px;line-height:1.45}
+.rbex{background:var(--re-soft);border-radius:10px;padding:10px 12px;line-height:1.45}.rbex p{margin:0 0 4px}.rbex ul{margin:0;padding-left:18px}
+.rbset{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.rbset .go{font-size:1.6rem;color:var(--re)}
 a.btn{text-decoration:none;color:inherit;display:inline-block}
 .btn{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:8px 16px;font-weight:700}
 .btn.primary{background:var(--re);border-color:var(--re);color:var(--sheet)}
@@ -462,6 +467,53 @@ function vSoliHz(games){
   }
   return out+`</section>`;
 }
+/* ---------- Überblick ---------- */
+function overviewStats(games){
+  const o={n:games.length,norm:0,solo:0,reW:0,koW:0,none:0,reAug:0,
+    an:{re:{n:0,w:0},ko:{n:0,w:0}},abs:[null,{n:0,w:0},{n:0,w:0},{n:0,w:0},{n:0,w:0}],
+    st:[0,0,0,0,0],fuchs:{re:0,ko:0},doko:{re:0,ko:0},karl:{re:0,ko:0},alten:0,vs:0,val:0,max:null,pl:{}};
+  for(const g of games){const c=compute(g),re=+g.reAugen,ko=240-re,v=Math.abs(c.value);
+    o.val+=v;if(!o.max||v>o.max.v)o.max={v,g};
+    if(g.vs)o.vs++;
+    const r=+g.reAbs||0,k=+g.koAbs||0,reAn=!!g.reAn||r>0,koAn=!!g.koAn||k>0;
+    if(reAn){o.an.re.n++;if(c.winner==='re')o.an.re.w++}
+    if(koAn){o.an.ko.n++;if(c.winner==='ko')o.an.ko.w++}
+    for(let L=1;L<=4;L++){if(r>=L){o.abs[L].n++;if(c.winner==='re')o.abs[L].w++}if(k>=L){o.abs[L].n++;if(c.winner==='ko')o.abs[L].w++}}
+    if(c.winner){const lA=c.winner==='re'?ko:re;o.st[0]++;if(lA<90)o.st[1]++;if(lA<60)o.st[2]++;if(lA<30)o.st[3]++;if(lA===0)o.st[4]++}
+    if(c.solo){o.solo++;continue}
+    o.norm++;o.reAug+=re;
+    if(c.winner==='re')o.reW++;else if(c.winner==='ko'){o.koW++;if(rules().alten)o.alten++}else o.none++;
+    for(const s of ['re','ko'])for(const x of ['fuchs','doko','karl'])o[x][s]+=+(g.ex?.[s]?.[x]||0);
+    for(const id of g.players){const side=g.re.includes(id)?'re':'ko',p=o.pl[id]??={re:0,reW:0,ko:0,koW:0};p[side]++;if(c.winner===side)p[side+'W']++}
+  }
+  return o;
+}
+function vOverview(games){
+  const O=overviewStats(games),N=O.norm,R=rules();
+  const absRows=[1,2,3,4].filter(L=>O.abs[L].n).map(L=>`<tr><td>${ABS[L]}</td><td class="r">${O.abs[L].n}</td><td class="r">${O.abs[L].w}</td><td class="r">${pct(O.abs[L].w,O.abs[L].n)}</td></tr>`).join('');
+  const ex=(k,l)=>{const t=O[k].re+O[k].ko;return `<div><span class="label">${l}</span><b>${t}</b><span class="sub">Re ${O[k].re} · Kontra ${O[k].ko}${N?` · ${String((t/N).toFixed(2)).replace('.',',')} je Spiel`:''}</span></div>`};
+  const ppl=Object.keys(O.pl).sort((a,b)=>(O.pl[b].re+O.pl[b].ko)-(O.pl[a].re+O.pl[a].ko));
+  return `<section class="stack" id="ueberblick"><div class="row" style="justify-content:space-between"><h2>Überblick</h2><span class="sub">${O.n} Spiele</span></div>
+    <div class="kv"><div><span class="label">Normalspiele</span><b>${N}</b><span class="sub">inkl. Hochzeit mit Partner</span></div>
+      <div><span class="label">Soli</span><b>${O.solo}</b><span class="sub">${pct(O.solo,O.n)} · <a href="#soli">Details</a></span></div>
+      <div><span class="label">Ø Spielwert</span><b>${avg(O.val,O.n)}</b><span class="sub">höchster ${O.max?O.max.v:'–'}${O.max?`, ${TNAME[O.max.g.type]} am ${fmtD(O.max.g.date)}`:''}</span></div>
+      <div><span class="label">Verschmissen</span><b>${O.vs}</b><span class="sub">${pct(O.vs,O.n)} der Spiele</span></div></div>
+    <div class="sheet pad stack"><span class="label">Re gegen Kontra (Normalspiele)</span>
+      ${N?`<div class="bar2"><span class="re" style="flex:${O.reW||0.0001}">${O.reW?'Re '+O.reW:''}</span><span class="ko" style="flex:${O.koW||0.0001}">${O.koW?'Kontra '+O.koW:''}</span>${O.none?`<span class="no" style="flex:${O.none}">${O.none}</span>`:''}</div>
+      <p class="help" style="margin:0">Re gewinnt ${pct(O.reW,N)}, Kontra ${pct(O.koW,N)}${O.none?`, ${O.none}× hat keiner gewonnen`:''}. Ø Augen der Re-Partei: ${avg(O.reAug,N)}.</p>`:'<p class="help">Noch keine Normalspiele.</p>'}</div>
+    <div class="sheet tscroll"><table class="t"><thead><tr><th>Ansage</th><th class="r">Angesagt</th><th class="r">Erfolgreich</th><th class="r">Quote</th></tr></thead><tbody>
+      <tr><td>Re${O.solo?' / Solist':''}</td><td class="r">${O.an.re.n}</td><td class="r">${O.an.re.w}</td><td class="r">${pct(O.an.re.w,O.an.re.n)}</td></tr>
+      <tr><td>Kontra</td><td class="r">${O.an.ko.n}</td><td class="r">${O.an.ko.w}</td><td class="r">${pct(O.an.ko.w,O.an.ko.n)}</td></tr>${absRows}</tbody></table></div>
+    <p class="help">„Angesagt“ zählt auch Re/Kontra, die mit einer Absage gesagt wurden. Erfolgreich heißt: die ansagende Partei hat gewonnen.</p>
+    <div class="sheet tscroll"><table class="t"><thead><tr><th>Erreicht (alle Spiele)</th><th class="r">Anzahl</th><th class="r">Anteil</th></tr></thead><tbody>
+      ${['Gewonnen (ein Sieger)','Gegner unter 90','Gegner unter 60','Gegner unter 30','Gegner schwarz'].map((l,i)=>`<tr><td>${l}</td><td class="r">${O.st[i]}</td><td class="r">${pct(O.st[i],O.n)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="kv">${R.fuchs?ex('fuchs','Fuchs gefangen'):''}${R.doko?ex('doko','Doppelkopf'):''}${R.alten?`<div><span class="label">Gegen die Alten</span><b>${O.alten}</b><span class="sub">${pct(O.alten,N)} der Normalspiele</span></div>`:''}${R.karl?ex('karl','Karlchen'):''}</div>
+    <p class="help">Sonderpunkte nur aus Normalspielen. „Re“/„Kontra“ heißt: diese Partei hat den Sonderpunkt bekommen.</p>
+    ${ppl.length?`<div class="sheet tscroll"><table class="t"><thead><tr><th>Spieler</th><th class="r">Als Re</th><th class="r">Gew.</th><th class="r">Als Kontra</th><th class="r">Gew.</th></tr></thead><tbody>
+      ${ppl.map(id=>{const p=O.pl[id];return `<tr><td>${h(pName(id))}</td><td class="r">${p.re}</td><td class="r">${p.reW} <span class="sub">${pct(p.reW,p.re)}</span></td><td class="r">${p.ko}</td><td class="r">${p.koW} <span class="sub">${pct(p.koW,p.ko)}</span></td></tr>`}).join('')}</tbody></table></div>
+      <p class="help">Nur Normalspiele. Soli und Hochzeiten stehen in den eigenen Abschnitten.</p>`:''}
+  </section>`;
+}
 function vLeistung(){
   const games=filtered();
   if(!games.length) return `<section class="sheet empty">Noch keine Spiele${state.filter!=='all'?' in diesem Zeitraum':''}.</section>`;
@@ -473,10 +525,11 @@ function vLeistung(){
   const elist=ids.map((id,i)=>`<li data-act="openPlayer" data-id="${id}" style="cursor:pointer"><span class="rank">${i+1}</span>
     <span class="pname"><span class="dot" style="background:${pColor(id)}"></span><span class="n">${h(pName(id))}${E.N[id]<ELO_PROV?' <span class="tag ko">vorläufig</span>':''}<br><span class="sub">${E.N[id]} Spiele · zuletzt ${sg(Math.round(E.last[id]))}</span></span></span>
     <span class="big">${Math.round(E.R[id])}</span></li>`).join('');
-  return `<nav class="jump" aria-label="Abschnitte"><a href="#leistung">Leistung</a><a href="#soli">Soli</a><a href="#hochzeiten">Hochzeiten</a><a href="#elo">Elo</a></nav>
+  return `<nav class="jump" aria-label="Abschnitte"><a href="#leistung">Leistung</a><a href="#ueberblick">Überblick</a><a href="#soli">Soli</a><a href="#hochzeiten">Hochzeiten</a><a href="#elo">Elo</a></nav>
     <section class="stack" id="leistung"><div class="row" style="justify-content:space-between"><h2>Leistung</h2><span class="sub">Punkte ÷ (Spiele + ${K_DAMP})</span></div>
     <div class="sheet"><ol class="standings">${list}</ol></div>
     <p class="help">Jeder bekommt rechnerisch ${K_DAMP} Spiele mit 0 Punkten dazu. Wer viel spielt, merkt davon kaum etwas; ein paar Glücksspiele zählen dadurch nur noch wenig.</p></section>
+    ${vOverview(games)}
     ${vSoliHz(games)}
     <section class="stack" id="elo"><div class="row" style="justify-content:space-between"><h2>Elo-Wertung <span class="tag solo">experimentell</span></h2><span class="sub">alle Spiele</span></div>
     <div class="sheet"><ol class="standings">${elist}</ol>
@@ -587,12 +640,12 @@ function vSpieler(){
     <div class="kv"><div><span class="label">Bestes Spiel</span><b class="pos">${sg(st.best.p)}</b><span class="sub">${TNAME[st.best.g.type]}, ${fmtD(st.best.g.date)}</span></div>
       <div><span class="label">Schlechtestes Spiel</span><b class="${cls(st.worst.p)}">${sg(st.worst.p)}</b><span class="sub">${TNAME[st.worst.g.type]}, ${fmtD(st.worst.g.date)}</span></div></div>`;
   }
-  const used=db.games.some(g=>g.players.includes(id));
   return `<section class="stack"><h2>Spieler</h2><div class="chips">${chips}</div></section>
     <section class="stack">${body}</section>
     <section class="sheet pad stack"><span class="label">Spieler verwalten</span>
       <div class="row"><input type="text" id="rename" value="${h(pName(id))}" aria-label="Name ändern" style="flex:1"><button class="btn small" data-act="rename">Umbenennen</button>
-      ${used?'':`<button class="btn small danger" data-act="delPlayer">Entfernen</button>`}</div>
+</div>
+      ${window.Backup.delPlayerUI('doko',db,id,state.delP===id)}
       ${addPlayerRow()}</section>`;
 }
 function addPlayerRow(){return `<div class="row"><input type="text" id="newPlayer" placeholder="Neuer Spieler, z. B. Tante Ute" style="flex:1" aria-label="Neuer Spieler"><button class="btn small primary" data-act="addPlayer">Hinzufügen</button></div>${window.Backup.knownChips('doko',db.players)}`}
@@ -625,6 +678,7 @@ function merge(inc,mode,adopt){
   if(adopt&&inc.rules)db.rules={...DEFAULT_RULES,...inc.rules};
   if(mode==='replace'||db.example){db={v:1,players:inc.players,games:inc.games,deleted:inc.deleted||[],rules:{...DEFAULT_RULES,...(inc.rules||rules())}};return {added:inc.games.length,updated:0,newP:inc.players.length,replaced:true}}
   const map={};let newP=0,added=0,updated=0;
+  {const gone=new Set([...(db.deleted||[]),...(inc.deleted||[])]);db.players=db.players.filter(q=>!gone.has(q.id));inc={...inc,players:inc.players.filter(q=>!gone.has(q.id))}}
   for(const p of inc.players){
     if(pById(p.id)){map[p.id]=p.id;continue}
     const same=db.players.find(q=>q.name.trim().toLowerCase()===p.name.trim().toLowerCase());
@@ -686,7 +740,46 @@ function csvText(){
       g.ex?.re?.fuchs||'',g.ex?.ko?.fuchs||'',g.ex?.re?.doko||'',g.ex?.ko?.doko||'',g.ex?.re?.karl||'',g.ex?.ko?.karl||'',c.winner==='re'?(c.solo?'Solist':'Re'):c.winner==='ko'?'Kontra':'keiner',Math.abs(c.value),...ps.map(p=>g.players.includes(p.id)?c.pts[p.id]:'')]});
   return '﻿'+[head,...rows].map(r=>r.map(esc).join(';')).join('\r\n');
 }
+/* ---------- Regelblatt (Familienregel) ---------- */
+function vRegelblatt(){
+  const R=rules(),D=DEFAULT_RULES;
+  const diff=['mode','annMult','exDouble','fuchs','doko','karl','alten','soloBonus'].some(k=>R[k]!==D[k]);
+  const T=(rows,head)=>`<div class="sheet tscroll"><table class="t rb${head?(head.length>2?' c4':''):' kv2'}">${head?`<thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<section class="stack rbsheet"><div class="row" style="justify-content:space-between;align-items:center"><h2>Unsere Zählregeln</h2><span class="sub">Familienregel</span></div>
+    ${diff?`<div class="banner"><span><b>Hinweis:</b> In den Einstellungen ist gerade eine abweichende Zählweise gewählt. Die App rechnet nach den Einstellungen, nicht nach diesem Blatt.</span></div>`:''}
+    <button class="sheet pad rbset" data-act="rulesSet"><span><b>Zählweise einstellen</b><br><span class="sub">Familienregel oder DDV, Sonderpunkte, Solo-Extrapunkt</span></span><span class="go" aria-hidden="true">›</span></button>
+    <h3>Grundsatz</h3><p>Gezählt wird fortlaufend <b>gegeneinander</b>: Was eine Partei gewinnt, verliert die andere. Die Summe aller Spieler ist immer 0. <b>Re</b> gewinnt mit 121 Augen, <b>Kontra</b> mit 120. Mit Absage gelten deren Grenzen; <b>schwarz</b> heißt 0 Augen.</p>
+    <h3>Spielwert W</h3>
+    ${T([['Gewonnen','1'],['Gegner unter 90 / 60 / 30 / schwarz','je Stufe 1'],['Selbst abgesagte Stufe erreicht','zählt doppelt (2)'],['Gegner verfehlt seine Absage','je verfehlte Stufe 2 für den Gewinner'],['Fuchs gefangen, Doppelkopf, gegen die Alten','je 1 (nicht im Solo)'],['Karlchen im letzten Stich','zählt nicht'],['Re <b>oder</b> Kontra angesagt','Summe × 2'],['Re <b>und</b> Kontra angesagt','Summe × 4']],['Wertung','Punkte'])}
+    <div class="rbnote"><b>Wichtig: „120“ zählt nie doppelt.</b> Re/Kontra ist keine abgesagte Stufe. Gewonnen gibt immer nur <b>1</b> Punkt, auch mit Ansage. Doppelt zählen nur abgesagte Stufen <b>keine 90, keine 60, keine 30, schwarz</b>.</div>
+    <p class="help">Sonderpunkte werden mitverdoppelt. „Gegen die Alten“ gibt es, wenn Kontra gewinnt.</p>
+    <h3>Solo und Hochzeit</h3>
+    ${T([['<b>Solo</b>','Fleischlos, Herz, Pik, Kreuz, Buben, Damen, Buben-Damen. Solist × 3, jeder Gegner × 1; der Solist bekommt immer <b>+1 Solo-Extrapunkt</b>, auch bei Niederlage.'],['<b>Hochzeit</b>','Mit Partner wie ein Normalspiel; findet sich keiner, allein wie ein Solo, aber ohne Extrapunkt.']])}
+    <h3>Ansagen und Absagen</h3>
+    <p><b>Re / Kontra</b> dürfen bis zum <b>dritten Stich</b> angesagt werden. Danach muss in jedem weiteren Stich eine Stufe mehr gesagt werden: im 4. Stich mindestens „keine 90“, im 5. „keine 60“, im 6. „keine 30“, im 7. „schwarz“.</p>
+    <p><b>Antwort:</b> Hat die Gegenpartei schon angesagt, verschiebt sich die Frist für die Antwort um einen Stich: nach einem Kontra ist „Re“ noch im 4. Stich möglich, „keine 90“ im 5. usw. (und umgekehrt).</p>
+    <p><b>Hochzeit:</b> Re/Kontra bis zum dritten Stich oder bis zu dem Stich nach der Klärung der Hochzeit, je nachdem, was später ist; die weiteren Stufen folgen entsprechend später.</p>
+    <h3>Beispiele</h3>
+    <div class="rbex"><p>Gewonnen (120) einfach, keine 90 / keine 60 doppelt, danach × 2 für die Ansage:</p><ul>
+      <li>Re, gewonnen: 1 × 2 = <b>W = 2</b> (nicht 4)</li>
+      <li>Re, keine 90 erreicht: (1 + 2) × 2 = <b>W = 6</b> (nicht 8)</li>
+      <li>Re, keine 60 erreicht, Kontra 50 Augen: (1 + 2 + 2) × 2 = <b>W = 10</b> (nicht 12). Re-Spieler je +10, Kontra-Spieler je −10.</li>
+      <li>Re sagt keine 90 ab, Kontra holt 100 Augen und einen Fuchs: (1 gewonnen + 2 verfehlte Absage + 1 gegen die Alten + 1 Fuchs) × 2 = <b>W = 10</b> für Kontra.</li></ul></div>
+    <h3>Verschmissen (Spiel abgebrochen)</h3>
+    <p>Das Spiel wird <b>regulär gezählt</b>, daraus ergibt sich W. Nur die Verteilung ändert sich; die Summe bleibt 0.</p>
+    ${T([['Verschmeißer verliert','−2 W','0','je +W'],['Verschmeißer gewinnt trotzdem','0 (bei ungeradem W: −1)','+W','je −W/2 (abgerundet)'],['<b>Solo</b>: Solist verschmeißt, verliert','−3 W','–','je +W'],['<b>Solo</b>: Gegner verschmeißt, Solist gewinnt','−3 W','beide 0','Solist +3 W'],['<b>Solo</b>: Gegner verschmeißt, Kontra gewinnt','0','je +W','Solist −2 W'],['<b>Solo</b>: Solist verschmeißt, gewinnt','Wertung 0 für alle','','']],['Fall','Verschm.','Partner','Gegner'])}
+    <div class="rbex"><p>Beispiele mit Re Anna + Ben gegen Kontra Cara + Dirk:</p><ul>
+      <li>Dirk verschmeißt, Re gewinnt mit W = 4: Anna +4, Ben +4, Cara 0, Dirk −8.</li>
+      <li>Ben verschmeißt, Kontra gewinnt mit W = 3: Cara +3, Dirk +3, Anna 0, Ben −6.</li>
+      <li>Ben verschmeißt, Re gewinnt trotzdem mit W = 6: Anna +6, Ben 0, Cara −3, Dirk −3.</li>
+      <li>Wie zuvor, aber W = 5: Anna +5, Ben −1, Cara −2, Dirk −2.</li></ul></div>
+    <h3>Kurz gemerkt</h3>
+    ${T([['Stufen','je 1 Punkt: gewonnen, unter 90, 60, 30, schwarz'],['Absage','eigene Stufe doppelt, verfehlte Stufe des Gegners doppelt'],['Ansage','verdoppelt alles, beide × 4'],['Solo','× 3 und +1 für den Solisten'],['Verschmissen','Verschmeißer zahlt allein; gewinnt er doch, zahlen die Gegner die Hälfte']])}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="doppelkopf-regeln.pdf" target="_blank" rel="noopener">Als PDF öffnen</a><a class="btn" href="doppelkopf-regeln.pdf" download="Doppelkopf-Regeln.pdf">PDF herunterladen</a></div>
+  </section>`;
+}
 function vRegeln(){
+  if(state.rv!=='set')return vRegelblatt();
   const R=rules();
   const opt=(k,v,l)=>`<button class="chip${R[k]===v?' on':''}" data-act="rule" data-k="${k}" data-v="${v}" aria-pressed="${R[k]===v}">${l}</button>`;
   const tg=(k,l)=>`<button class="chip${R[k]?' on':''}" data-act="ruleT" data-k="${k}" aria-pressed="${!!R[k]}">${R[k]?'✓ ':''}${l}</button>`;
@@ -697,9 +790,7 @@ function vRegeln(){
     ['Herz-Solo mit Re-Ansage, Solist hat 165 Augen',{type:'herz',players:P,re:['a'],reAugen:165,reAn:true,reAbs:0,koAn:false,koAbs:0,ex:{re:{},ko:{}}}]];
   const exHtml=exs.map(([t,g])=>{const c=compute(g,R);return `<div class="preview"><b>${t}</b><ul>${c.lines.map(([a,b])=>`<li><span>${h(a)}</span><span class="num">${h(b)}</span></li>`).join('')}</ul>
     <div class="row" style="justify-content:space-between"><span>Spielwert</span><span class="verdict num">${Math.abs(c.value)}${c.solo?` · Solist ${sg(c.pts.a)}, Gegner je ${sg(c.pts.b)}`:''}</span></div></div>`}).join('');
-  return `<section class="stack"><h2>Regeln</h2><p class="help">Die Regeln gelten für alle Spiele, auch rückwirkend, und werden beim Teilen mitgeschickt, damit alle gleich zählen.</p>
-    <div class="sheet pad stack"><span class="label">Regelblatt</span><p class="help" style="margin:0">Alle Zählregeln auf einer Seite, auch offline verfügbar. <b>„120“ zählt nie doppelt</b>: Gewonnen gibt mit Ansage nur 1 Punkt, doppelt zählen nur abgesagte Stufen (keine 90, 60, 30, schwarz).</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="doppelkopf-regeln.pdf" target="_blank" rel="noopener">Regelblatt öffnen (PDF)</a><a class="btn" href="doppelkopf-regeln.pdf" download="Doppelkopf-Regeln.pdf">Herunterladen</a></div></div>
+  return `<section class="stack"><button class="btn small" data-act="rulesBack" style="align-self:flex-start">‹ Zurück zum Regelblatt</button><h2>Zählweise einstellen</h2><p class="help">Die Regeln gelten für alle Spiele, auch rückwirkend, und werden beim Teilen mitgeschickt, damit alle gleich zählen.</p>
     <div class="sheet pad stack"><span class="label">Ansagen und Absagen</span>
       <div class="chips">${opt('mode','familie','Familienregel: Stufen, Absage doppelt')}${opt('mode','ddv','DDV: Ansage +2, Absage +1')}</div>
       <p class="help">${R.mode==='familie'?'Je 1 Punkt, wenn der Gegner 121 (gewonnen), 90, 60, 30 oder 0 Augen nicht erreicht. Eine abgesagte Stufe zählt doppelt. Verfehlt der Gegner eine Absage, zählt jede verfehlte Stufe doppelt für den Gewinner. Eine Re- oder Kontra-Ansage verdoppelt am Ende die Summe.':'Offizielle Turnierwertung des Deutschen Doppelkopf-Verbands.'}</p>
@@ -791,7 +882,7 @@ function addPlayer(name){name=name.trim();if(!name)return null;if(db.players.som
   const p={id:uid(),name};db.players.push(p);save();return p}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){state.tab=t.dataset.tab;state.confirm=null;render();if(state.tab==='teilen')fillExport();window.scrollTo(0,0);return}
+  if(t.dataset.tab){state.tab=t.dataset.tab;state.confirm=null;state.rv=null;render();if(state.tab==='teilen')fillExport();window.scrollTo(0,0);return}
   const a=t.dataset.act,f=state.form;
   switch(a){
     case 'new':state.form=newForm();state.confirm=null;renderForm();break;
@@ -804,6 +895,8 @@ document.addEventListener('click',async e=>{
     case 'hz':f.hz=t.dataset.id;if(f.hzPartner===f.hz)f.hzPartner=null;hzRe(f);renderForm();break;
     case 'hzP':f.hzPartner=t.dataset.id;f.hzAlone=false;hzRe(f);renderForm();break;
     case 'hzAlone':f.hzAlone=!f.hzAlone;if(f.hzAlone)f.hzPartner=null;hzRe(f);renderForm();break;
+    case 'rulesSet':state.rv='set';render();scrollTo(0,0);break;
+    case 'rulesBack':state.rv=null;render();scrollTo(0,0);break;
     case 'rule':db.rules={...rules(),[t.dataset.k]:t.dataset.v};db.rulesUpd=Date.now();save();render();break;
     case 'ruleT':db.rules={...rules(),[t.dataset.k]:!rules()[t.dataset.k]};db.rulesUpd=Date.now();save();render();break;
     case 'csv':{const c=csvText();if(!inFrame){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8'}));a.download='doppelkopf-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV gespeichert')}
@@ -821,7 +914,9 @@ document.addEventListener('click',async e=>{
     case 'openPlayer':state.player=t.dataset.id;state.tab='spieler';render();break;
     case 'addPlayer':{const p=addPlayer(document.getElementById('newPlayer').value);if(p){state.player=p.id;render();toast(p.name+' angelegt')}break}
     case 'rename':{const v=document.getElementById('rename').value.trim();if(v){pById(state.player).name=v;save();render();toast('Umbenannt')}break}
-    case 'delPlayer':db.players=db.players.filter(p=>p.id!==state.player);state.player=null;save();render();break;
+    case 'askDelP':state.delP=state.player;render();break;
+    case 'noDelP':state.delP=null;render();break;
+    case 'delP':{const n=window.Backup.removePlayer('doko',db,state.delP);state.delP=null;state.player=null;save();render();toast(n?`Spieler und ${n} Spiele gelöscht`:'Spieler gelöscht');break}
     case 'clearExample':db={v:1,players:[],games:[],deleted:[],rules:rules()};save();state.tab='spieler';state.filter='all';render();toast('Leer. Jetzt Spieler anlegen.');break;
     case 'copy':{const ta=document.getElementById('exportText');try{await navigator.clipboard.writeText(ta.value);toast('Kopiert – jetzt in WhatsApp einfügen')}catch(err){ta.focus();ta.select();toast('Text markiert – bitte selbst kopieren')}break}
     case 'shareFile':{const r=await window.Backup.saveFile('doppelkopf-sicherung-'+today()+'.json',window.Backup.gameFile('doko',{...db,rules:rules()}));if(r.msg)toast(r.msg);break}

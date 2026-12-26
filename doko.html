@@ -58,6 +58,7 @@ h2{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0;text-
 .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r)}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ko-soft);border:1px dashed var(--ko);border-radius:var(--r);padding:10px 14px;font-size:.92rem}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
 .btn{border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:8px 16px;font-weight:700}
 .btn.primary{background:var(--re);border-color:var(--re);color:var(--sheet)}
 .btn.danger{color:var(--neg);border-color:var(--neg)}
@@ -275,7 +276,24 @@ function compute(g,R=rules()){
   if(manual)value=+g.override;
   const pts={};
   for(const id of g.players){const isRe=g.re.includes(id);pts[id]=solo?(isRe?3*value:-value):(isRe?value:-value)}
-  return {winner,value,lines,pts,manual,re,ko,reAn,koAn,solo};
+  // Verschmissen: Spiel wird regulär gewertet (Wert W), nur die Verteilung ändert sich; Summe bleibt 0.
+  const vs=g.vs&&g.players.includes(g.vs)?g.vs:null;
+  if(vs&&value){
+    const W=Math.abs(value),gain=value>0?'re':'ko',side=g.re.includes(vs)?'re':'ko',pn=id=>pName(id);
+    const mates=g.players.filter(id=>id!==vs&&g.re.includes(id)===(side==='re')),opp=g.players.filter(id=>g.re.includes(id)!==(side==='re'));
+    for(const id of g.players)pts[id]=0;
+    if(!solo){
+      if(gain!==side){pts[vs]=-2*W;for(const id of opp)pts[id]=W;lines.push(['Verschmissen von '+pn(vs)+': zahlt allein doppelt',(-2*W)+' '+pn(vs)])}
+      else{const half=Math.floor(W/2);for(const id of mates)pts[id]=W;for(const id of opp)pts[id]=-half;pts[vs]=-(W%2);lines.push(['Verschmissen von '+pn(vs)+', Partei gewinnt trotzdem: Gegner je halb'+(W%2?', Verschmeißer −1':', Verschmeißer 0'),'−'+half+' je Gegner'])}
+    }else{
+      const s0=g.re[0];
+      if(vs===s0){ if(gain==='ko'){pts[s0]=-3*W;for(const id of opp)pts[id]=W;lines.push(['Solist hat sich verschmissen: regulär',(-3*W)+' Solist'])}
+        else{lines.push(['Solist hat sich verschmissen, gewinnt aber: Wertung 0','0'])} }
+      else if(gain==='re'){pts[s0]=3*W;pts[vs]=-3*W;lines.push(['Verschmissen von '+pn(vs)+': zahlt allein dreifach',(-3*W)+' '+pn(vs)])}
+      else{for(const id of mates)pts[id]=W;pts[s0]=-2*W;lines.push(['Verschmissen von '+pn(vs)+', Kontra gewinnt trotzdem: Partner je +W, Solist −2W',(-2*W)+' Solist'])}
+    }
+  }
+  return {winner,value,lines,pts,manual,re,ko,reAn,koAn,solo,vs};
 }
 
 /* ---------- Daten ---------- */
@@ -509,6 +527,7 @@ function gameMeta(g,c){
   if(ex.length)parts.push(ex.join(', '));
   parts.push(c.winner?`<b>${c.winner==='re'?(solo?'Solist':'Re'):'Kontra'} gewinnt</b>`:'<b>keiner gewinnt</b>');
   if(c.manual)parts.push('manuell gewertet');
+  if(c.vs)parts.push('<b>verschmissen von '+h(pName(c.vs))+'</b>');
   return parts;
 }
 function gameCard(g,c){
@@ -679,6 +698,8 @@ function vRegeln(){
   const exHtml=exs.map(([t,g])=>{const c=compute(g,R);return `<div class="preview"><b>${t}</b><ul>${c.lines.map(([a,b])=>`<li><span>${h(a)}</span><span class="num">${h(b)}</span></li>`).join('')}</ul>
     <div class="row" style="justify-content:space-between"><span>Spielwert</span><span class="verdict num">${Math.abs(c.value)}${c.solo?` · Solist ${sg(c.pts.a)}, Gegner je ${sg(c.pts.b)}`:''}</span></div></div>`}).join('');
   return `<section class="stack"><h2>Regeln</h2><p class="help">Die Regeln gelten für alle Spiele, auch rückwirkend, und werden beim Teilen mitgeschickt, damit alle gleich zählen.</p>
+    <div class="sheet pad stack"><span class="label">Regelblatt</span><p class="help" style="margin:0">Alle Zählregeln auf einer Seite, auch offline verfügbar. <b>„120“ zählt nie doppelt</b>: Gewonnen gibt mit Ansage nur 1 Punkt, doppelt zählen nur abgesagte Stufen (keine 90, 60, 30, schwarz).</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="doppelkopf-regeln.pdf" target="_blank" rel="noopener">Regelblatt öffnen (PDF)</a><a class="btn" href="doppelkopf-regeln.pdf" download="Doppelkopf-Regeln.pdf">Herunterladen</a></div></div>
     <div class="sheet pad stack"><span class="label">Ansagen und Absagen</span>
       <div class="chips">${opt('mode','familie','Familienregel: Stufen, Absage doppelt')}${opt('mode','ddv','DDV: Ansage +2, Absage +1')}</div>
       <p class="help">${R.mode==='familie'?'Je 1 Punkt, wenn der Gegner 121 (gewonnen), 90, 60, 30 oder 0 Augen nicht erreicht. Eine abgesagte Stufe zählt doppelt. Verfehlt der Gegner eine Absage, zählt jede verfehlte Stufe doppelt für den Gewinner. Eine Re- oder Kontra-Ansage verdoppelt am Ende die Summe.':'Offizielle Turnierwertung des Deutschen Doppelkopf-Verbands.'}</p>
@@ -696,7 +717,7 @@ function hzRe(f){f.re=!f.hz?[]:f.hzAlone?[f.hz]:f.hzPartner?[f.hz,f.hzPartner]:[
 function newForm(g){
   if(g) return JSON.parse(JSON.stringify({...g,hzPartner:g.type==='hochzeit'&&!g.hzAlone?g.re.find(x=>x!==g.hz)||null:null,ex:{re:{...(g.ex?.re||{})},ko:{...(g.ex?.ko||{})}},manual:g.override!=null}));
   const last=sorted().pop();
-  return {id:null,hz:null,hzAlone:false,hzPartner:null,date:today(),type:'normal',players:last?[...last.players]:db.players.slice(0,4).map(p=>p.id),re:[],reAugen:'',reAn:false,koAn:false,reAbs:0,koAbs:0,ex:{re:{},ko:{}},override:null,manual:false};
+  return {id:null,vs:null,hz:null,hzAlone:false,hzPartner:null,date:today(),type:'normal',players:last?[...last.players]:db.players.slice(0,4).map(p=>p.id),re:[],reAugen:'',reAn:false,koAn:false,reAbs:0,koAbs:0,ex:{re:{},ko:{}},override:null,manual:false};
 }
 function formIssues(f){
   const iss=[];
@@ -708,7 +729,7 @@ function formIssues(f){
   if(f.manual&&(f.override===''||f.override==null||isNaN(+f.override)))iss.push('Manuellen Spielwert eintragen.');
   return iss;
 }
-function asGame(f){const hz=f.type==='hochzeit';return {...f,hz:hz?f.hz:null,hzAlone:hz&&!!f.hzAlone,hzPartner:undefined,re:f.re.filter(i=>f.players.includes(i)),reAugen:+f.reAugen,override:f.manual?+f.override:null}}
+function asGame(f){const hz=f.type==='hochzeit';return {...f,vs:f.vs&&f.players.includes(f.vs)?f.vs:null,hz:hz?f.hz:null,hzAlone:hz&&!!f.hzAlone,hzPartner:undefined,re:f.re.filter(i=>f.players.includes(i)),reAugen:+f.reAugen,override:f.manual?+f.override:null}}
 function renderForm(){
   const O=document.getElementById('overlay');const f=state.form;
   if(!f){O.innerHTML='';document.body.style.overflow='';return}
@@ -740,6 +761,7 @@ function renderForm(){
       <div class="re"><h3>${solo?'Solist':'Re'}</h3><button class="tog${f.reAn||f.reAbs>0?' on':''}" data-act="an" data-s="re"><span>Re angesagt</span></button>${absSel('re',f.reAbs)}${exCol('re')}</div>
       <div class="ko"><h3>Kontra</h3><button class="tog${f.koAn||f.koAbs>0?' on':''}" data-act="an" data-s="ko"><span>Kontra angesagt</span></button>${absSel('ko',f.koAbs)}${exCol('ko')}</div></div>
       ${solo?'<span class="help">Im Solo gibt es keine Sonderpunkte.</span>':R.alten?'<span class="help">„Gegen die Alten“ wird automatisch gezählt, wenn Kontra gewinnt.</span>':''}</div>
+    <div class="fsec"><span class="label">Verschmissen (Spiel abgebrochen)</span><div class="chips one">${f.players.map(id=>`<button class="chip${f.vs===id?' on':''}" data-act="vs" data-id="${id}" aria-pressed="${f.vs===id}">${h(pName(id))}</button>`).join('')}</div><span class="help">Nur antippen, wenn sich jemand verschmissen hat. Das Spiel wird regulär gezählt, die App verteilt die Punkte nach der Hausregel.</span></div>
     <details${f.manual?' open':''}><summary>Hausregel: Spielwert manuell</summary><div class="row" style="margin-top:8px">
       <label class="row"><input type="checkbox" id="f-manual"${f.manual?' checked':''}> verwenden</label>
       <input type="number" id="f-override" inputmode="numeric" value="${f.override??''}" placeholder="z. B. 5" style="width:7rem" aria-label="Spielwert aus Re-Sicht">
@@ -786,6 +808,7 @@ document.addEventListener('click',async e=>{
     case 'ruleT':db.rules={...rules(),[t.dataset.k]:!rules()[t.dataset.k]};db.rulesUpd=Date.now();save();render();break;
     case 'csv':{const c=csvText();if(!inFrame){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8'}));a.download='doppelkopf-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();toast('CSV gespeichert')}
       else{try{await navigator.clipboard.writeText(c);toast('CSV kopiert – in Excel einfügen')}catch(err){toast('Kopieren nicht möglich')}}break}
+    case 'vs':f.vs=f.vs===t.dataset.id?null:t.dataset.id;renderForm();break;
     case 're':{const id=t.dataset.id,max=isSolo(f.type)?1:2,i=f.re.indexOf(id);if(i>=0)f.re.splice(i,1);else{if(f.re.length>=max)f.re.shift();f.re.push(id)}renderForm();break}
     case 'an':{const s=t.dataset.s;if(f[s+'Abs']>0){toast('Mit Absage gilt die Ansage automatisch');break}f[s+'An']=!f[s+'An'];renderForm();break}
     case 'ex':{const {k,s}=t.dataset,max=EX.find(x=>x[0]===k)[2];const v=Math.max(0,Math.min(max,(f.ex[s][k]||0)+ +t.dataset.d));f.ex[s][k]=v;renderForm();break}

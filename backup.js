@@ -6,8 +6,11 @@
    Jede Seite kann jede dieser Formen lesen und nimmt sich ihren Teil. */
 window.Backup = (() => {
   'use strict';
-  const VERSION = '2.6.0', VERSION_DATE = '2026-12-25';
+  const VERSION = '2.7.2', VERSION_DATE = '2026-12-26';
   const CHANGES = [
+    ['2.7.2', 'Doppelkopf: Regelblatt als PDF im Reiter Regeln.'],
+    ['2.7.1', 'Doppelkopf: Verschmeiß-Regeln im Solo bestätigt.'],
+    ['2.7.0', 'Doppelkopf: Verschmissen erfassen, Punkte nach Hausregel verteilt.'],
     ['2.6.0', 'Neues Spiel: Flip 7 mit ×2, Plus-Karten, Flip-7-Bonus, Ausscheiden und Spielende ab 200.'],
     ['2.5.1', 'Cloud-Einrichtung kompakter.'],
     ['2.5.0', 'Einheitliche Menüführung: alle Spiele mit Stand · Verlauf · + · Auswertung · Teilen. DOG komplett im neuen Stil, mit Spieler-Auswertung, Serien und Partnerbilanz.'],
